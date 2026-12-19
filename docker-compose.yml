@@ -1,0 +1,97 @@
+services:
+  gateway:
+    build:
+      context: ./gateway
+    container_name: sipaling-gateway
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+      - landingpage
+      - korlap
+      - warehouse
+      - customer
+      - rider
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: sipaling-backend
+    environment:
+      - PORT=4000
+    expose:
+      - "4000"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  landingpage:
+    build:
+      context: ./web-dashboard/landingpage
+    container_name: sipaling-landingpage
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  korlap:
+    build:
+      context: ./web-dashboard/korlap
+      args:
+        VITE_BASE_PATH: /korlap/
+    container_name: sipaling-korlap
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  warehouse:
+    build:
+      context: ./web-dashboard/admin-warehouse
+      args:
+        VITE_BASE_PATH: /warehouse/
+    container_name: sipaling-warehouse
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  customer:
+    build:
+      context: ./mobile-app/customer
+    container_name: sipaling-customer
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  rider:
+    build:
+      context: ./mobile-app/rider
+    container_name: sipaling-rider
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: sipaling-cloudflared
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - gateway
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+networks:
+  sipaling-net:
+    driver: bridge

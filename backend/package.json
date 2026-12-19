@@ -1,0 +1,13 @@
+{
+  "name": "sipaling-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Placeholder API server for SiPaling NasPad Docker & Cloudflare Tunnel routing",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
