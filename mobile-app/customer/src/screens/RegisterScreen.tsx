@@ -55,10 +55,10 @@ export default function RegisterScreen({ navigation }: ScreenProps<'Register'>) 
 
   const pwError = pw2.length > 0 && pw !== pw2 ? 'Password tidak sama.' : undefined;
   const titles: Record<Step, [string, string]> = {
-    form: ['Daftar akun', 'Gratis! Daftar sekarang dan dapatkan 1 poin pertamamu.'],
+    form: ['Daftar akun', 'Gratis! Kumpulkan 1 poin dari setiap transaksi.'],
     otp: ['Masukkan kode OTP', `Kode 6 angka sudah dikirim lewat WhatsApp ke +${toPhone62(phone)}.`],
     password: ['Buat password', 'Minimal 8 karakter. Dipakai setiap kali kamu masuk.'],
-    done: ['Akun berhasil dibuat', 'Selamat datang di Sipaling! 1 poin sudah masuk ke kartumu.'],
+    done: ['Akun berhasil dibuat', 'Selamat datang di Sipaling! Pesan sekarang untuk mulai mengumpulkan poin.'],
   };
 
   return (

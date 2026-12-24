@@ -44,7 +44,7 @@ const cartMenu: Record<string, MenuItem[]> = {
 type Account = Customer & { password: string };
 const accounts: Account[] = [{ id: 'CUS-001', name: 'Sasaw', phone: '6281234567890', password: 'naspad2026' }];
 let me: Account | null = null;
-let loyalty: Loyalty = { points: 1, target: 10, rewards: 0 };
+let loyalty: Loyalty = { points: 0, target: 10, rewards: 0 };
 const pending = new Map<string, { name: string; phone: string }>();
 const regTokens = new Map<string, { name: string; phone: string }>();
 

@@ -20,9 +20,9 @@ Untuk versi siap online: `npm run build` → hasilnya di folder `dist/` (disajik
 | Bagian | Isi |
 |---|---|
 | Header | Logo, menu Kenali Sipaling · Cara daftar · Menu Sipaling · Tanya jawab, tombol Masuk |
-| Hero | Judul, badge gerobak dari NFC (`?gerobak=`), tombol Daftar Gratis & Dapat Poin |
+| Hero | Judul, badge gerobak dari NFC (`?gerobak=`), tombol Daftar Gratis & Kumpulkan Poin |
 | Fitur | Lacak gerobak, cek stok, pesan via WhatsApp, panggil gerobak |
-| Promo | Carousel: daftar dapat 1 poin, 10 transaksi gratis 1 paket |
+| Promo | Carousel: 1 transaksi 1 poin, 10 transaksi gratis 1 paket |
 | Cara daftar | 3 langkah |
 | Menu Sipaling | Daftar menu & harga (UC-23, tambahan sesuai SDD karena ada di menu navigasi) |
 | Daftar akun | Nama + nomor WhatsApp → kode OTP → buat password → berhasil + unduh aplikasi |

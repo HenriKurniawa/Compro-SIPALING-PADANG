@@ -9,7 +9,7 @@ Nomor HP selalu format `62812…`. Error: `{ "message": "teks untuk pengguna" }`
 | POST | `/auth/login` | `{ identifier, password, role: "customer" }` | `{ token, customer: { id, name, phone } }` |
 | POST | `/auth/register/request-otp` | `{ name, phone }` | 204 — kirim OTP via WhatsApp |
 | POST | `/auth/register/verify-otp` | `{ phone, code }` | `{ registrationToken }` |
-| POST | `/auth/register/complete` | `{ registrationToken, password }` | 201 — beri 1 poin bonus |
+| POST | `/auth/register/complete` | `{ registrationToken, password }` | 201 — tanpa bonus poin, poin hanya dari transaksi selesai |
 | POST | `/auth/logout` | – | 204 |
 
 ## Gerobak & menu

@@ -174,7 +174,7 @@ function Hero({ cart }: { cart: CartInfo | null }) {
           ) : null}
           <div>
             <a href="#daftar" className="btn btn-primary">
-              Daftar Gratis &amp; Dapat Poin <ArrowRight size={18} aria-hidden />
+              Daftar Gratis &amp; Kumpulkan Poin <ArrowRight size={18} aria-hidden />
             </a>
           </div>
           <p className="hero-note">Cukup nomor WhatsApp, kurang dari 1 menit.</p>
@@ -272,7 +272,7 @@ function Features() {
 /* ---------------- Promo (carousel) ---------------- */
 function Promo() {
   const slides = [
-    { eyebrow: 'Keuntungan jadi member', title: 'Daftar hari ini, dan dapatkan 1 poin', sub: 'Poin langsung masuk ke akunmu setelah pendaftaran selesai.', big: '1', unit: 'poin' },
+    { eyebrow: 'Keuntungan jadi member', title: 'Setiap transaksi selesai, dapat 1 poin', sub: 'Daftar gratis, lalu kumpulkan poin dari setiap pembelianmu.', big: '1', unit: 'poin' },
     { eyebrow: 'Program loyalitas', title: 'Setiap 10 transaksi, gratis 1 paket', sub: 'Berlaku untuk pesanan online maupun beli langsung di gerobak.', big: '10', unit: 'transaksi' },
   ];
   const [i, setI] = useState(0);
@@ -578,7 +578,7 @@ function Register({ cart }: { cart: CartInfo | null }) {
             </span>
             <h3>Akun berhasil dibuat!</h3>
             <p className="lead" style={{ margin: 0 }}>
-              Selamat datang, {name.trim().split(' ')[0]}. <b>+1 poin</b> sudah masuk ke akunmu. Unduh aplikasinya, lalu masuk pakai nomor WhatsApp dan password tadi.
+              Selamat datang, {name.trim().split(' ')[0]}. Akunmu sudah aktif. Unduh aplikasinya, lalu masuk pakai nomor WhatsApp dan password tadi.
             </p>
             <div className="stores" style={{ justifyContent: 'center' }}>
               <StoreButtons />
