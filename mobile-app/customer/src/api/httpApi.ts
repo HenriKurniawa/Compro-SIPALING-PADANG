@@ -34,6 +34,8 @@ export const httpApi: CustomerApi = {
     await request('POST', `/orders/${id}/cancel`);
   },
 
+  useReward: (id, menuId) => request<Order>('POST', `/orders/${id}/reward`, { menuId }),
+
   getHistory: () => request<Order[]>('GET', '/customers/me/orders'),
   getLoyalty: () => request<Loyalty>('GET', '/customers/me/loyalty'),
 

@@ -1,34 +1,36 @@
 import React, { useState } from 'react';
 import { useWarehouse, rupiah } from '../context/WarehouseContext';
-import { Card, StatCard, Table, MenuPill } from '../components/ui';
+import { Card, StatCard, Table, MenuPill, Input, Select, Button } from '../components/ui';
 import type { Column } from '../components/ui';
 import type { PurchaseReport } from '../types';
-import { DollarSign, ShoppingBag, TrendingUp, Search } from 'lucide-react';
+import { DollarSign, ShoppingBag, TrendingUp } from 'lucide-react';
+
+// Total dari backend sudah dikurangi hadiah gratis; data contoh dihitung dari menunya.
+const totalOf = (p: PurchaseReport) => p.total ?? p.items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
+const localDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
+const daysAgo = (n: number) => localDate(new Date(Date.now() - n * 86_400_000));
 
 export const ReportsPage: React.FC = () => {
   const { purchases, riders } = useWarehouse();
-  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [riderId, setRiderId] = useState('');
 
-  const filtered = purchases.filter((p) => {
-    const rider = riders.find((r) => r.id === p.riderId);
-    const q = search.toLowerCase();
-    return (
-      p.id.toLowerCase().includes(q) ||
-      p.date.includes(q) ||
-      (rider && rider.name.toLowerCase().includes(q))
-    );
-  });
-
-  const totalRevenue = purchases.reduce(
-    (sum, p) =>
-      sum + p.items.reduce((itemSum, i) => itemSum + Number(i.price || 0) * Number(i.qty || 0), 0),
-    0
+  const filtered = purchases.filter(
+    (p) => (!from || p.date >= from) && (!to || p.date <= to) && (!riderId || p.riderId === riderId)
   );
+  const setRange = (start: string, end: string) => {
+    setFrom(start);
+    setTo(end);
+  };
 
-  const totalPortionsSold = purchases.reduce(
+  const totalRevenue = filtered.reduce((sum, p) => sum + totalOf(p), 0);
+  const totalCash = filtered.reduce((sum, p) => sum + (p.cash ?? totalOf(p)), 0);
+  const totalPortionsSold = filtered.reduce(
     (sum, p) => sum + p.items.reduce((itemSum, i) => itemSum + Number(i.qty || 0), 0),
     0
   );
+  const riderCount = new Set(filtered.map((p) => p.riderId)).size;
 
   const columns: Column<PurchaseReport>[] = [
     {
@@ -76,12 +78,19 @@ export const ReportsPage: React.FC = () => {
       },
     },
     {
-      header: 'Total Setoran Tunai',
+      header: 'Tunai',
       align: 'right',
-      render: (p) => {
-        const total = p.items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
-        return <span className="font-black text-sm text-[#F47716]">{rupiah(total)}</span>;
-      },
+      render: (p) => <span className="text-xs font-semibold whitespace-nowrap">{rupiah(p.cash ?? totalOf(p))}</span>,
+    },
+    {
+      header: 'QRIS',
+      align: 'right',
+      render: (p) => <span className="text-xs font-semibold whitespace-nowrap">{rupiah(p.qris ?? 0)}</span>,
+    },
+    {
+      header: 'Total',
+      align: 'right',
+      render: (p) => <span className="font-black text-sm text-[#F47716] whitespace-nowrap">{rupiah(totalOf(p))}</span>,
     },
   ];
 
@@ -98,9 +107,9 @@ export const ReportsPage: React.FC = () => {
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          title="Total Uang Setoran"
+          title="Total Penjualan"
           value={rupiah(totalRevenue)}
-          subtitle="Akumulasi pendapatan diterima gudang"
+          subtitle={`Setoran tunai ${rupiah(totalCash)}`}
           icon={<DollarSign size={20} />}
           variant="maroon"
         />
@@ -115,24 +124,31 @@ export const ReportsPage: React.FC = () => {
 
         <StatCard
           title="Rata-rata per Gerobak"
-          value={rupiah(riders.length > 0 ? Math.round(totalRevenue / riders.length) : 0)}
-          subtitle="Omzet rata-rata armada aktif"
+          value={rupiah(riderCount > 0 ? Math.round(totalRevenue / riderCount) : 0)}
+          subtitle="Dari gerobak yang berjualan"
           icon={<TrendingUp size={20} />}
           variant="default"
         />
       </div>
 
-      {/* Search / Filter Card */}
+      {/* Filter */}
       <Card>
-        <div className="relative">
-          <Search size={16} className="absolute left-3.5 top-3 text-[#7A534B]" />
-          <input
-            type="text"
-            placeholder="Cari berdasarkan ID Laporan, nama rider, atau tanggal..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#EADBCE] text-xs font-medium outline-none focus:border-[#F47716]"
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Input label="Dari tanggal" aria-label="Dari tanggal" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          <Input label="Sampai tanggal" aria-label="Sampai tanggal" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          <Select
+            label="Rider"
+            aria-label="Rider"
+            value={riderId}
+            onChange={(e) => setRiderId(e.target.value)}
+            options={[{ value: '', label: 'Semua rider' }, ...riders.map((r) => ({ value: r.id, label: `${r.name} (${r.gerobak})` }))]}
           />
+        </div>
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Button variant="secondary" size="sm" onClick={() => setRange(daysAgo(0), daysAgo(0))}>Hari ini</Button>
+          <Button variant="secondary" size="sm" onClick={() => setRange(daysAgo(6), daysAgo(0))}>7 hari terakhir</Button>
+          <Button variant="secondary" size="sm" onClick={() => setRange(daysAgo(29), daysAgo(0))}>30 hari terakhir</Button>
+          <Button variant="ghost" size="sm" onClick={() => { setRange('', ''); setRiderId(''); }}>Hapus filter</Button>
         </div>
       </Card>
 
@@ -141,6 +157,7 @@ export const ReportsPage: React.FC = () => {
         columns={columns}
         data={filtered}
         keyExtractor={(p) => p.id}
+        emptyMessage="Tidak ada penjualan pada filter ini"
       />
     </div>
   );

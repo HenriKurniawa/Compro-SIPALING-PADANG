@@ -49,6 +49,7 @@ Validasi di server: minimum pembelian `antar` Rp25.000 (bisa diubah), stok cukup
 | Method | Path | Body | Respon |
 |---|---|---|---|
 | GET | `/customers/me/loyalty` | – | `{ points, target: 10, rewards }` |
+| POST | `/orders/{id}/reward` | `{ menuId }` | `Order`. Satu porsi menu itu gratis, hanya sebelum pembayaran |
 | PATCH | `/customers/me` | `{ name }` | `Customer` |
 | POST | `/customers/me/password` | `{ oldPassword, newPassword }` | 204 |
 | DELETE | `/customers/me` | `{ password }` | 204 |

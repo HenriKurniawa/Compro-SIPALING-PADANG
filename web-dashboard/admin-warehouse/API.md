@@ -172,10 +172,16 @@ Struktur layer API terletak pada `src/api/`:
 - **Endpoint**: `GET /warehouse/riders`
 - **Header**: `Authorization: Bearer <token>`
 - **Deskripsi**: Daftar kontak armada binaan gudang untuk verifikasi serah terima porsi.
+- `POST /warehouse/riders` mendaftarkan rider: `{ name, phone, cartId, username?, password }`.
+- `PATCH /warehouse/riders/:id` mengubah data, reset `password`, atau `active: false` untuk menonaktifkan.
+
+### 5b. Menu & Harga
+- `GET /warehouse/menu` semua menu termasuk yang nonaktif, `POST /warehouse/menu` `{ name, price }`,
+  `PATCH /warehouse/menu/:id` `{ name?, price?, active? }`. Menu berlaku untuk semua cabang.
 
 ---
 
 ### 6. Rekapitulasi Laporan Setoran Penjualan
-- **Endpoint**: `GET /warehouse/reports`
+- **Endpoint**: `GET /warehouse/reports` (filter opsional: `from`, `to`, `riderId`)
 - **Header**: `Authorization: Bearer <token>`
 - **Deskripsi**: Rekapitulasi porsi terjual dan nominal uang setoran harian yang diserahkan rider ke gudang.

@@ -15,6 +15,7 @@ import {
   StockOutDetailPage,
   ReportsPage,
   RidersPage,
+  MenusPage,
   ProfilePage,
 } from './pages';
 
@@ -130,6 +131,14 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute>
                 <ReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/menus"
+            element={
+              <ProtectedRoute>
+                <MenusPage />
               </ProtectedRoute>
             }
           />

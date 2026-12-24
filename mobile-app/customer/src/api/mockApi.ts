@@ -237,6 +237,18 @@ export const mockApi: CustomerApi = {
       throw new ApiError(400, 'Pesanan sudah diproses rider, tidak bisa dibatalkan.');
     const idx = orders.indexOf(o);
     orders.splice(idx, 1);
+    if (o.reward) loyalty = { ...loyalty, rewards: loyalty.rewards + 1 };
+  },
+  async useReward(id, menuId) {
+    await wait();
+    const o = orders.find((x) => x.id === id);
+    const item = o?.items.find((i) => i.menuId === menuId);
+    if (!o || !item) throw new ApiError(404, 'Pesanan tidak ditemukan.');
+    if (o.reward || loyalty.rewards < 1) throw new ApiError(409, 'Belum ada hadiah yang bisa dipakai.');
+    loyalty = { ...loyalty, rewards: loyalty.rewards - 1 };
+    o.reward = { menuId, discount: item.price };
+    o.total -= item.price;
+    return { ...o };
   },
 
   async getHistory() {

@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 import { mockApi } from './mockApi';
-import type { Admin, MenuItem, StockInBatch, StockOutBatch, Rider, PurchaseReport } from '../types';
+import type { Admin, MenuItem, StockInBatch, StockOutBatch, Rider, PurchaseReport, RiderInput } from '../types';
 
 export const USE_MOCK = !import.meta.env.VITE_API_URL;
 
@@ -37,10 +37,20 @@ export const warehouseApi = {
     if (!res.success) throw new Error(res.message || 'Gagal mengubah password');
   },
 
-  async getMenus(): Promise<MenuItem[]> {
-    const res = await apiClient<MenuItem[]>('/public/menu');
+  /** Semua menu, termasuk yang nonaktif (UC-08). */
+  async getAllMenus(): Promise<MenuItem[]> {
+    const res = await apiClient<MenuItem[]>('/warehouse/menu');
     if (!res.success || !res.data) throw new Error(res.message || 'Gagal memuat menu');
     return res.data;
+  },
+
+  /** Tanpa id = menu baru. */
+  async saveMenu(id: string | undefined, input: Partial<MenuItem>): Promise<void> {
+    const res = await apiClient(id ? `/warehouse/menu/${encodeURIComponent(id)}` : '/warehouse/menu', {
+      method: id ? 'PATCH' : 'POST',
+      body: JSON.stringify(input),
+    });
+    if (!res.success) throw new Error(res.message || 'Gagal menyimpan menu');
   },
 
   // Stock In
@@ -110,6 +120,15 @@ export const warehouseApi = {
     const res = await apiClient<Rider[]>('/warehouse/riders');
     if (!res.success || !res.data) throw new Error(res.message || 'Gagal memuat daftar rider');
     return res.data;
+  },
+
+  /** Tanpa id = daftarkan rider baru (UC-12). */
+  async saveRider(id: string | undefined, input: Partial<RiderInput>): Promise<void> {
+    const res = await apiClient(id ? `/warehouse/riders/${encodeURIComponent(id)}` : '/warehouse/riders', {
+      method: id ? 'PATCH' : 'POST',
+      body: JSON.stringify(input),
+    });
+    if (!res.success) throw new Error(res.message || 'Gagal menyimpan data rider');
   },
 
   // Reports

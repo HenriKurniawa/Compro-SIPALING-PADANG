@@ -26,6 +26,8 @@ export interface CustomerApi {
   getOrder(id: string): Promise<Order>;
   getActiveOrder(): Promise<Order | null>;
   cancelOrder(id: string): Promise<void>;
+  /** UC-31: satu porsi menu ini di pesanan menjadi gratis. */
+  useReward(orderId: string, menuId: string): Promise<Order>;
 
   // UC-29 riwayat, UC-30 loyalitas
   getHistory(): Promise<Order[]>;

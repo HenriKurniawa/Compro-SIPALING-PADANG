@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useState, useEffect, use
 import { USE_MOCK, warehouseApi } from '../api';
 import { SESSION_EXPIRED, TOKEN_KEY } from '../api/client';
 import { handoffToken } from '../api/handoff';
-import type { Admin, MenuItem, Rider, StockInBatch, StockOutBatch, PurchaseReport } from '../types';
+import type { Admin, MenuItem, Rider, StockInBatch, StockOutBatch, PurchaseReport, RiderInput } from '../types';
 import { ADMINS, MENUS, RIDERS, STOCK_IN, STOCK_OUT, PURCHASES } from '../data/mockData';
 
 export const rupiah = (n: number) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -19,9 +19,14 @@ interface WarehouseContextType {
   stockIns: StockInBatch[];
   stockOuts: StockOutBatch[];
   riders: Rider[];
+  /** Menu yang aktif */
   menus: MenuItem[];
+  /** Semua menu, termasuk yang nonaktif */
+  allMenus: MenuItem[];
   purchases: PurchaseReport[];
   warehouseStock: Record<string, number>;
+  saveMenu: (id: string | undefined, input: Partial<MenuItem>) => Promise<void>;
+  saveRider: (id: string | undefined, input: Partial<RiderInput>) => Promise<void>;
   addStockIn: (batch: Omit<StockInBatch, 'id'>) => Promise<StockInBatch>;
   deleteStockIn: (id: string) => Promise<void>;
   addStockOut: (batch: Omit<StockOutBatch, 'id'>) => Promise<StockOutBatch>;
@@ -75,7 +80,10 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [riders, setRiders] = useState<Rider[]>(USE_MOCK ? RIDERS : []);
-  const [menus, setMenus] = useState<MenuItem[]>(USE_MOCK ? MENUS : []);
+  const [allMenus, setAllMenus] = useState<MenuItem[]>(
+    USE_MOCK ? MENUS.map((m) => ({ ...m, id: m.name, active: true })) : []
+  );
+  const menus = useMemo(() => allMenus.filter((m) => m.active !== false), [allMenus]);
   const [purchases, setPurchases] = useState<PurchaseReport[]>(USE_MOCK ? PURCHASES : []);
   const [serverStock, setServerStock] = useState<Record<string, number>>({});
   const [loadError, setLoadError] = useState('');
@@ -91,14 +99,14 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const refresh = useCallback(async () => {
     try {
       const [nextMenus, nextRiders, nextIns, nextOuts, nextStock, nextReports] = await Promise.all([
-        warehouseApi.getMenus(),
+        warehouseApi.getAllMenus(),
         warehouseApi.getRiders(),
         warehouseApi.getStockIns(),
         warehouseApi.getStockOuts(),
         warehouseApi.getInventory(),
         warehouseApi.getReports(),
       ]);
-      setMenus(nextMenus);
+      setAllMenus(nextMenus);
       setRiders(nextRiders);
       setStockIns(nextIns);
       setStockOuts(nextOuts);
@@ -205,6 +213,36 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return { success: true };
   };
 
+  const saveMenu = async (id: string | undefined, input: Partial<MenuItem>) => {
+    if (!USE_MOCK) {
+      await warehouseApi.saveMenu(id, input);
+      return refresh();
+    }
+    setAllMenus((prev) =>
+      id
+        ? prev.map((m) => (m.id === id ? { ...m, ...input } : m))
+        : [...prev, { id: input.name, name: input.name ?? '', price: input.price ?? 0, active: true }]
+    );
+  };
+
+  const saveRider = async (id: string | undefined, input: Partial<RiderInput>) => {
+    if (!USE_MOCK) {
+      await warehouseApi.saveRider(id, input);
+      return refresh();
+    }
+    setRiders((prev) => {
+      const old = prev.find((r) => r.id === id);
+      const next: Rider = {
+        id: old?.id ?? `RDR-${Date.now().toString().slice(-6)}`,
+        name: input.name ?? old?.name ?? '',
+        gerobak: input.cartId ?? old?.gerobak ?? '',
+        phone: input.phone ?? old?.phone ?? '',
+        status: input.active === undefined ? old?.status ?? 'Aktif' : input.active ? 'Aktif' : 'Nonaktif',
+      };
+      return old ? prev.map((r) => (r.id === id ? next : r)) : [...prev, next];
+    });
+  };
+
   // Stock In Actions
   const addStockIn = async (batch: Omit<StockInBatch, 'id'>): Promise<StockInBatch> => {
     if (!USE_MOCK) {
@@ -290,8 +328,11 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         stockOuts,
         riders,
         menus,
+        allMenus,
         purchases,
         warehouseStock,
+        saveMenu,
+        saveRider,
         addStockIn,
         deleteStockIn,
         addStockOut,

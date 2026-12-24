@@ -41,7 +41,7 @@ const STEP_INDEX: Record<OrderStatus, number> = {
 
 export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>) {
   const insets = useSafeAreaInsets();
-  const { active: order, setActive, refreshActive, refreshLoyalty } = useOrder();
+  const { active: order, setActive, refreshActive, loyalty, refreshLoyalty } = useOrder();
   const [created, setCreated] = useState(!!route.params?.justCreated);
   const [paidSheet, setPaidSheet] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -101,6 +101,22 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
     }
   };
 
+  const claimReward = async (menuId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setActive(await api.useReward(order.id, menuId));
+      toast.show('Hadiah dipakai. Total pesananmu sudah dikurangi.');
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy(false);
+      refreshLoyalty();
+    }
+  };
+  const canUseReward =
+    !order.reward && (loyalty?.rewards ?? 0) > 0 && (order.status === 'menunggu_rider' || order.status === 'menunggu_bayar');
+
   const finish = () => {
     setActive(null);
     refreshLoyalty();
@@ -127,6 +143,28 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
         </View>
 
         {error ? <ErrorBox message={error} /> : null}
+
+        {/* Hadiah 10 poin (UC-31) */}
+        {canUseReward ? (
+          <View style={{ backgroundColor: '#FFF1D6', borderRadius: radius.lg, padding: 14, gap: 10 }}>
+            <Txt weight="extrabold" size={15} color={colors.maroonDark}>
+              Kamu punya {loyalty?.rewards} porsi gratis
+            </Txt>
+            <Txt size={14} color={colors.text}>
+              Pilih satu porsi yang mau digratiskan di pesanan ini. Pilihan tidak bisa diganti.
+            </Txt>
+            {order.items.map((i) => (
+              <Button
+                key={i.menuId}
+                title={`Gratiskan ${i.name} (−${rupiah(i.price)})`}
+                icon="gift"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => claimReward(i.menuId)}
+              />
+            ))}
+          </View>
+        ) : null}
 
         {/* Aksi sesuai status */}
         {order.status === 'menunggu_bayar' ? (
@@ -226,6 +264,13 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
           </View>
           <View style={{ height: 1, backgroundColor: colors.cream2 }} />
           <Row icon="file-text" text={itemsSummary(order.items)} right={rupiah(order.total)} />
+          {order.reward ? (
+            <Row
+              icon="gift"
+              text={`Gratis 1 porsi ${order.items.find((i) => i.menuId === order.reward?.menuId)?.name ?? ''}`}
+              right={`−${rupiah(order.reward.discount)}`}
+            />
+          ) : null}
           {order.type === 'antar' && order.address ? <Row icon="map-pin" text={order.address} /> : null}
           {order.note ? <Row icon="edit-3" text={`Catatan: ${order.note}`} /> : null}
         </View>

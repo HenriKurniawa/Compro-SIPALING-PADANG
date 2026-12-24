@@ -40,7 +40,7 @@ Dibuat otomatis bila `DEMO_MODE=true` dan database masih kosong. Password semuan
 > database baru karena akun contoh yang sudah dibuat tidak ikut terhapus.
 
 Akun Admin Warehouse dan Korlap asli dibuat lewat terminal, Rider oleh Admin Warehouse
-(`POST /warehouse/riders`), Customer mendaftar sendiri:
+(halaman **Rider & Gerobak**), Customer mendaftar sendiri:
 
 ```bash
 docker compose exec -e USER_PASSWORD='...' backend npm run user:create -- \
@@ -81,6 +81,7 @@ Beberapa hal belum diputuskan di `docs/requirements/OPEN_QUESTIONS.md`. Sementar
 - Stok gerobak diubah manual oleh Rider, tidak berkurang otomatis saat ada pesanan.
 - Stok gudang dipisah per cabang (Kertajaya, Darmo).
 - 1 transaksi selesai = 1 poin. 10 poin = gratis satu porsi menu yang dipilih dari pesanan.
+- Hadiah dipilih Customer di halaman Lacak Pesanan sebelum membayar, dan kembali bila pesanan batal.
 - Mendaftar tidak memberi poin.
 - Customer bisa memilih menu dulu (alur aplikasi sekarang) atau memanggil Rider dulu lalu memilih menu
   (`POST /orders/requests`, `PUT /orders/:id/items`).
@@ -108,4 +109,4 @@ kode yang tampil hanya contoh dan tidak bisa dibayar.
 ## Belum ada
 
 - Notifikasi push (Firebase) dan GPS Rider saat layar mati.
-- Halaman Warehouse untuk mengelola menu dan mendaftarkan Rider. Endpoint-nya sudah ada.
+- Tes otomatis di GitHub (CI) dan backup database.

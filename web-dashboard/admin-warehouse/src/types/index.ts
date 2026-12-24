@@ -10,8 +10,20 @@ export interface Admin {
 }
 
 export interface MenuItem {
+  id?: string;
   name: string;
   price: number;
+  active?: boolean;
+}
+
+export interface RiderInput {
+  name: string;
+  phone: string;
+  cartId: string;
+  username?: string;
+  /** Wajib saat mendaftarkan. Saat mengubah, hanya diisi untuk reset password. */
+  password?: string;
+  active?: boolean;
 }
 
 export interface StockInItem {
@@ -61,4 +73,9 @@ export interface PurchaseReport {
   riderId: string;
   date: string;
   items: PurchaseItem[];
+  /** Diisi backend. Data contoh hanya punya items. */
+  discount?: number;
+  cash?: number;
+  qris?: number;
+  total?: number;
 }

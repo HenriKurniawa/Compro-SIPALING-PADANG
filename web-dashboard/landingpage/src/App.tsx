@@ -493,7 +493,7 @@ function Register({ cart }: { cart: CartInfo | null }) {
             <label className="check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               <span>
-                Saya setuju nomor WhatsApp dan lokasi saya diproses sesuai <a href="#kebijakan-privasi">Kebijakan Privasi</a> (UU PDP).
+                Saya setuju nomor WhatsApp dan lokasi saya diproses sesuai <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a> (UU PDP).
               </span>
             </label>
             <button className="btn btn-primary" disabled={!nameOk || !phoneOk || !agree || busy}>
@@ -721,7 +721,7 @@ function Footer() {
       <div className="container footer-bottom">
         <span>© 2026 Sipaling NasPad · Padang Keliling</span>
         <nav aria-label="Informasi">
-          <a href="#kebijakan-privasi">Kebijakan Privasi</a>
+          <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a>
           <a href="#syarat">Syarat &amp; Ketentuan</a>
         </nav>
       </div>
