@@ -1,4 +1,8 @@
-const BASE_URL = import.meta.env.VITE_API_URL || '';
+const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export const TOKEN_KEY = 'sipaling_admin_token';
+/** Dikirim ke window saat server menolak token, supaya dashboard kembali ke halaman login. */
+export const SESSION_EXPIRED = 'sipaling:session-expired';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -10,7 +14,7 @@ export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const token = localStorage.getItem('sipaling_admin_token');
+  const token = localStorage.getItem(TOKEN_KEY);
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -27,7 +31,8 @@ export async function apiClient<T>(
       headers,
     });
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({})); // 204 tidak punya isi
+    if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_EXPIRED));
     if (!res.ok) {
       return {
         success: false,

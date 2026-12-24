@@ -9,11 +9,7 @@ export const StockOutFormPage: React.FC = () => {
   const navigate = useNavigate();
 
   const now = new Date();
-  const defaultDate = now.toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const defaultDate = now.toLocaleDateString('sv-SE');
 
   const [date, setDate] = useState(defaultDate);
   const [selectedRiderId, setSelectedRiderId] = useState(riders[0]?.id || '');
@@ -31,6 +27,7 @@ export const StockOutFormPage: React.FC = () => {
   });
 
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const handleQtyChange = (menuName: string, val: number) => {
     const available = warehouseStock[menuName] || 0;
@@ -43,7 +40,7 @@ export const StockOutFormPage: React.FC = () => {
 
   const totalPortions = Object.values(quantities).reduce((a, b) => a + b, 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -61,15 +58,20 @@ export const StockOutFormPage: React.FC = () => {
       return;
     }
 
-    addStockOut({
-      date,
-      riderId: selectedRider.id,
-      gerobak: selectedRider.gerobak,
-      status,
-      items,
-    });
-
-    navigate('/stock-out');
+    setSaving(true);
+    try {
+      await addStockOut({
+        date,
+        riderId: selectedRider.id,
+        gerobak: selectedRider.gerobak,
+        status,
+        items,
+      });
+      navigate('/stock-out');
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
   };
 
   return (
@@ -122,6 +124,7 @@ export const StockOutFormPage: React.FC = () => {
 
             <Input
               label="Tanggal Alokasi"
+              type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
@@ -203,7 +206,7 @@ export const StockOutFormPage: React.FC = () => {
           >
             Batal
           </Button>
-          <Button type="submit" variant="orange" size="md">
+          <Button type="submit" variant="orange" size="md" disabled={saving}>
             <Save size={16} />
             <span>Simpan & Alokasikan</span>
           </Button>

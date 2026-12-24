@@ -51,6 +51,7 @@ export type Order = {
   status: OrderStatus;
   items: OrderItem[];
   total: number;
+  reward?: { menuId: string; discount: number }; // paket gratis dari 10 poin, menuId = lauknya
   createdAt: string;
   address?: string;
   note?: string;

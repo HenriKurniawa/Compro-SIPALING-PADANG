@@ -25,7 +25,10 @@
         "backgroundColor": "#922D20",
         "foregroundImage": "./assets/logo.png"
       },
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -36,6 +39,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Lokasi dipakai untuk mencari gerobak Sipaling dalam radius 1,5 km dan menentukan titik antar."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#922D20",
+          "defaultChannel": "pesanan"
         }
       ]
     ]

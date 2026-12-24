@@ -12,6 +12,7 @@ export const StockOutDetailPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [error, setError] = useState('');
 
   const batch = stockOuts.find((b) => b.id === id);
   const rider = batch ? riders.find((r) => r.id === batch.riderId) : null;
@@ -32,9 +33,14 @@ export const StockOutDetailPage: React.FC = () => {
 
   const totalPortions = batch.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
 
-  const handleDelete = () => {
-    deleteStockOut(batch.id);
-    navigate('/stock-out');
+  const handleDelete = async () => {
+    try {
+      await deleteStockOut(batch.id);
+      navigate('/stock-out');
+    } catch (err) {
+      setShowDeleteModal(false);
+      setError((err as Error).message);
+    }
   };
 
   const columns: Column<StockOutItem>[] = [
@@ -74,6 +80,11 @@ export const StockOutDetailPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
+      {error && (
+        <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between pb-2 border-b border-[#EADBCE]">
         <div className="flex items-center gap-3">

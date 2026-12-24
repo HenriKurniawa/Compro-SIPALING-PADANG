@@ -9,8 +9,12 @@ Nomor HP selalu format `62812…`. Error: `{ "message": "teks untuk pengguna" }`
 | POST | `/auth/login` | `{ identifier, password, role: "customer" }` | `{ token, customer: { id, name, phone } }` |
 | POST | `/auth/register/request-otp` | `{ name, phone }` | 204 — kirim OTP via WhatsApp |
 | POST | `/auth/register/verify-otp` | `{ phone, code }` | `{ registrationToken }` |
-| POST | `/auth/register/complete` | `{ registrationToken, password }` | 201 — beri 1 poin bonus |
+| POST | `/auth/register/complete` | `{ registrationToken, password }` | 201 — tanpa bonus poin, poin hanya dari transaksi selesai |
+| POST | `/auth/password/request-otp` | `{ phone }` | 204, OTP lupa password via WhatsApp |
+| POST | `/auth/password/verify-otp` | `{ phone, code }` | `{ resetToken }` |
+| POST | `/auth/password/complete` | `{ resetToken, password }` | seperti login, perangkat lain keluar |
 | POST | `/auth/logout` | – | 204 |
+| POST | `/users/me/push-token` | `{ token: "ExponentPushToken[…]" }` | 204, dilepas otomatis saat logout |
 
 ## Gerobak & menu
 | Method | Path | Respon |
@@ -49,6 +53,7 @@ Validasi di server: minimum pembelian `antar` Rp25.000 (bisa diubah), stok cukup
 | Method | Path | Body | Respon |
 |---|---|---|---|
 | GET | `/customers/me/loyalty` | – | `{ points, target: 10, rewards }` |
+| POST | `/orders/{id}/reward` | `{ menuId }` | `Order`. Satu porsi menu itu gratis, hanya sebelum pembayaran |
 | PATCH | `/customers/me` | `{ name }` | `Customer` |
 | POST | `/customers/me/password` | `{ oldPassword, newPassword }` | 204 |
 | DELETE | `/customers/me` | `{ password }` | 204 |

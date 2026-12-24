@@ -110,6 +110,9 @@ export const mockApi: RidersApi = {
     if (!okId || password !== 'naspad2026') throw new Error('Nomor/username atau password salah.');
     return { token: 'mock-token', rider: clone(rider) };
   },
+  async getMe() {
+    return clone(rider);
+  },
   async logout() {
     await wait(200);
     rider = { ...rider, isWorking: false };
@@ -126,6 +129,7 @@ export const mockApi: RidersApi = {
     }
     return clone(rider);
   },
+  async registerPushToken() {},
   sendLocation() {
     // Backend asli menerima posisi lewat WebSocket untuk peta Korlap & customer.
   },
@@ -190,7 +194,7 @@ export const mockApi: RidersApi = {
     await wait(200);
     return `SIPALING-DEMO|${rider.cartId}|${total}`;
   },
-  async createOfflineTransaction({ items, method, cashReceived, memberPhone }) {
+  async createOfflineTransaction({ items, method, cashReceived, memberPhone, rewardMenuId }) {
     await wait(500);
     let total = 0;
     const lines = items.map(({ menuId, qty }) => {
@@ -199,9 +203,15 @@ export const mockApi: RidersApi = {
       total += m.price * qty;
       return { m, qty };
     });
+    if (rewardMenuId) {
+      for (const id of [rewardMenuId, 'nasi']) total -= lines.find((l) => l.m.id === id)?.m.price ?? 0;
+    }
     if (method === 'tunai' && (cashReceived ?? 0) < total) throw new Error('Uang yang diterima kurang.');
     const member = memberPhone ? members.find((x) => x.phone === normPhone(memberPhone)) : undefined;
-    if (member) member.completedTransactions += 1;
+    if (member) {
+      member.completedTransactions += 1;
+      member.rewardAvailable = rewardMenuId ? false : member.completedTransactions >= 10;
+    }
     // Sesuai SDD: stok TIDAK berkurang otomatis, rider memperbaruinya sendiri (UC-35).
     trxCounter += 1;
     const trx: Transaction = {

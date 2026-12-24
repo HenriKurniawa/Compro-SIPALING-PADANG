@@ -10,8 +10,21 @@ export interface Admin {
 }
 
 export interface MenuItem {
+  id?: string;
   name: string;
   price: number;
+  imageUrl?: string | null;
+  active?: boolean;
+}
+
+export interface RiderInput {
+  name: string;
+  phone: string;
+  cartId: string;
+  username?: string;
+  /** Wajib saat mendaftarkan. Saat mengubah, hanya diisi untuk reset password. */
+  password?: string;
+  active?: boolean;
 }
 
 export interface StockInItem {
@@ -50,6 +63,20 @@ export interface Rider {
   status: 'Aktif' | 'Nonaktif' | 'Keliling' | 'Selesai';
 }
 
+/** Isi gerobak saat ini dan perubahan terakhirnya (UC-10). */
+export interface RiderStock {
+  stock: { id: string; name: string; stock: number }[];
+  history: {
+    menu: string;
+    before: number;
+    after: number;
+    /** alokasi = kiriman dikonfirmasi rider, koreksi = rider mengubah sisa stok */
+    reason: 'alokasi' | 'koreksi';
+    allocationId: string | null;
+    createdAt: string;
+  }[];
+}
+
 export interface PurchaseItem {
   menu: string;
   qty: number;
@@ -61,4 +88,9 @@ export interface PurchaseReport {
   riderId: string;
   date: string;
   items: PurchaseItem[];
+  /** Diisi backend. Data contoh hanya punya items. */
+  discount?: number;
+  cash?: number;
+  qris?: number;
+  total?: number;
 }

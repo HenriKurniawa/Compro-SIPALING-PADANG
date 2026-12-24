@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   Navigation,
   Plus,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
   UtensilsCrossed,
@@ -20,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { api, LINKS, USE_MOCK } from './api';
+import { api, DEMO_ACCOUNTS, DEMO_PASSWORD, LINKS, USE_MOCK } from './api';
 import type { CartInfo, MenuItem } from './api';
 
 const rupiah = (n: number) => 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -54,6 +55,7 @@ export default function App() {
 /* ---------------- Header ---------------- */
 function Header() {
   const [open, setOpen] = useState(false);
+  const loginRef = useRef<HTMLDialogElement>(null);
   const links = [
     ['#fitur', 'Kenali Sipaling'],
     ['#cara', 'Cara daftar'],
@@ -78,14 +80,80 @@ function Header() {
             </a>
           ))}
         </nav>
-        <a href="#unduh" className="btn btn-primary btn-small">
+        <button type="button" className="btn btn-primary btn-small" onClick={() => loginRef.current?.showModal()}>
           Masuk
-        </a>
+        </button>
         <button className="menu-toggle" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? <X size={20} /> : <MenuIcon size={20} />}
         </button>
       </div>
+      <LoginDialog dialogRef={loginRef} />
     </header>
+  );
+}
+
+/* ---------------- Login semua role (UC-03) ---------------- */
+function LoginDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      window.location.assign(await api.login(identifier.trim(), password));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog ref={dialogRef} className="login" aria-labelledby="login-title">
+      <form className="card-form" onSubmit={submit}>
+        <div className="login-head">
+          <h3 id="login-title">Masuk ke Sipaling</h3>
+          <button type="button" className="login-close" aria-label="Tutup" onClick={() => dialogRef.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="field">
+          <label htmlFor="login-id">Email atau nomor WhatsApp</label>
+          <input id="login-id" className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" autoCapitalize="none" required />
+        </div>
+        <div className="field">
+          <label htmlFor="login-pw">Password</label>
+          <input id="login-pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </div>
+        <button className="btn btn-primary" disabled={busy}>
+          {busy ? 'Memeriksa…' : 'Masuk'}
+        </button>
+        {DEMO_ACCOUNTS.length > 0 && (
+          <div className="demo-accounts">
+            <p className="small-note">Akun contoh, pilih untuk mengisi form:</p>
+            <div>
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => {
+                    setIdentifier(a.email);
+                    setPassword(DEMO_PASSWORD);
+                    setError(null);
+                  }}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </form>
+    </dialog>
   );
 }
 
@@ -107,7 +175,7 @@ function Hero({ cart }: { cart: CartInfo | null }) {
           ) : null}
           <div>
             <a href="#daftar" className="btn btn-primary">
-              Daftar Gratis &amp; Dapat Poin <ArrowRight size={18} aria-hidden />
+              Daftar Gratis &amp; Kumpulkan Poin <ArrowRight size={18} aria-hidden />
             </a>
           </div>
           <p className="hero-note">Cukup nomor WhatsApp, kurang dari 1 menit.</p>
@@ -205,7 +273,7 @@ function Features() {
 /* ---------------- Promo (carousel) ---------------- */
 function Promo() {
   const slides = [
-    { eyebrow: 'Keuntungan jadi member', title: 'Daftar hari ini, dan dapatkan 1 poin', sub: 'Poin langsung masuk ke akunmu setelah pendaftaran selesai.', big: '1', unit: 'poin' },
+    { eyebrow: 'Keuntungan jadi member', title: 'Setiap transaksi selesai, dapat 1 poin', sub: 'Daftar gratis, lalu kumpulkan poin dari setiap pembelianmu.', big: '1', unit: 'poin' },
     { eyebrow: 'Program loyalitas', title: 'Setiap 10 transaksi, gratis 1 paket', sub: 'Berlaku untuk pesanan online maupun beli langsung di gerobak.', big: '10', unit: 'transaksi' },
   ];
   const [i, setI] = useState(0);
@@ -287,7 +355,13 @@ function MenuSection() {
         <div className="menu-grid">
           {menu.map((m) => (
             <div className="menu-card" key={m.id}>
-              <img src={m.imageUrl} alt={m.name} loading="lazy" />
+              {m.imageUrl ? (
+                <img src={m.imageUrl} alt={m.name} loading="lazy" />
+              ) : (
+                <span className="menu-noimg" aria-hidden>
+                  <UtensilsCrossed size={26} />
+                </span>
+              )}
               <b>{m.name}</b>
               <span>{rupiah(m.price)}</span>
             </div>
@@ -420,14 +494,14 @@ function Register({ cart }: { cart: CartInfo | null }) {
             <label className="check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               <span>
-                Saya setuju nomor WhatsApp dan lokasi saya diproses sesuai <a href="#kebijakan-privasi">Kebijakan Privasi</a> (UU PDP).
+                Saya menyetujui <a href="/syarat-ketentuan.html" target="_blank" rel="noreferrer">Syarat &amp; Ketentuan</a>, dan nomor WhatsApp serta lokasi saya diproses sesuai <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a> (UU PDP).
               </span>
             </label>
             <button className="btn btn-primary" disabled={!nameOk || !phoneOk || !agree || busy}>
               {busy ? 'Mengirim…' : 'Kirim Kode OTP'} <ArrowRight size={18} aria-hidden />
             </button>
             <p className="hint">
-              <ShieldCheck size={16} aria-hidden /> Data kamu aman dan tidak dibagikan ke pihak lain.
+              <ShieldCheck size={16} aria-hidden /> Data kamu aman dan tidak dijual ke pihak lain.
             </p>
           </form>
         )}
@@ -505,7 +579,7 @@ function Register({ cart }: { cart: CartInfo | null }) {
             </span>
             <h3>Akun berhasil dibuat!</h3>
             <p className="lead" style={{ margin: 0 }}>
-              Selamat datang, {name.trim().split(' ')[0]}. <b>+1 poin</b> sudah masuk ke akunmu. Unduh aplikasinya, lalu masuk pakai nomor WhatsApp dan password tadi.
+              Selamat datang, {name.trim().split(' ')[0]}. Akunmu sudah aktif. Unduh aplikasinya, lalu masuk pakai nomor WhatsApp dan password tadi.
             </p>
             <div className="stores" style={{ justifyContent: 'center' }}>
               <StoreButtons />
@@ -559,7 +633,7 @@ function Faq() {
 function StoreButtons() {
   return (
     <>
-      <a className="store" href={LINKS.appStore} aria-label="Unduh di App Store">
+      {LINKS.appStore && <a className="store" href={LINKS.appStore} aria-label="Unduh di App Store">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.3.8 2.2-1.2 3-2.5c1-1.4 1.4-2.8 1.4-2.8s-2.6-1-2.5-4.1zM14 5.1c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z" />
         </svg>
@@ -567,14 +641,21 @@ function StoreButtons() {
           <small>Unduh di</small>
           <b>App Store</b>
         </span>
-      </a>
-      <a className="store" href={LINKS.playStore} aria-label="Unduh di Google Play">
+      </a>}
+      {LINKS.playStore && <a className="store" href={LINKS.playStore} aria-label="Unduh di Google Play">
         <svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden>
           <path d="M1 0.6 11.4 11 1 21.4c-.4-.2-.6-.7-.6-1.2V1.8c0-.5.2-1 .6-1.2zm11.4 11.4 2.9 2.9-12.2 6.9 9.3-9.8zm0-2-9.3-9.8 12.2 6.9-2.9 2.9zm3.9-1.6 3 1.7c.9.5.9 1.3 0 1.8l-3 1.7-3.1-3.1 3.1-2.1z" />
         </svg>
         <span>
           <small>Dapatkan di</small>
           <b>Google Play</b>
+        </span>
+      </a>}
+      <a className="store" href={LINKS.webApp} aria-label="Buka aplikasi di browser">
+        <Smartphone size={22} aria-hidden />
+        <span>
+          <small>Tanpa unduh</small>
+          <b>Buka di Browser</b>
         </span>
       </a>
     </>
@@ -596,12 +677,12 @@ function Download() {
         </div>
         <div className="qr-card">
           <span className="qr">
-            <QRCodeSVG value={LINKS.download} size={96} fgColor="#2A1C16" />
+            <QRCodeSVG value={LINKS.playStore || new URL(LINKS.webApp, window.location.origin).href} size={96} fgColor="#2A1C16" />
           </span>
           <b>
             Scan untuk
             <br />
-            unduh aplikasi
+            buka aplikasi
           </b>
         </div>
       </div>
@@ -620,36 +701,18 @@ function Footer() {
           <p>Rasa Minang, dekat di hati.</p>
         </div>
         <div className="footer-right">
-          <a className="wa-btn" href={LINKS.whatsapp} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden /> Hubungi via WhatsApp
-          </a>
-          <div className="socials">
-            <a href="#" aria-label="Instagram Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
-              </svg>
+          {LINKS.whatsapp && (
+            <a className="wa-btn" href={LINKS.whatsapp} target="_blank" rel="noreferrer">
+              <MessageCircle size={18} aria-hidden /> Hubungi via WhatsApp
             </a>
-            <a href="#" aria-label="TikTok Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
-                <path d="M14 3c.5 2.6 2.4 4.3 5 4.5" />
-              </svg>
-            </a>
-            <a href="#" aria-label="Facebook Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M15 4h-2.5A3.5 3.5 0 0 0 9 7.5V21M6 11h8" />
-              </svg>
-            </a>
-          </div>
+          )}
         </div>
       </div>
       <div className="container footer-bottom">
         <span>© 2026 Sipaling NasPad · Padang Keliling</span>
         <nav aria-label="Informasi">
-          <a href="#kebijakan-privasi">Kebijakan Privasi</a>
-          <a href="#syarat">Syarat &amp; Ketentuan</a>
+          <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a>
+          <a href="/syarat-ketentuan.html" target="_blank" rel="noreferrer">Syarat &amp; Ketentuan</a>
         </nav>
       </div>
     </footer>

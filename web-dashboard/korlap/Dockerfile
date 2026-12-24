@@ -7,6 +7,9 @@ RUN npm ci
 COPY . .
 ARG VITE_BASE_PATH=/korlap/
 ENV VITE_BASE_PATH=${VITE_BASE_PATH}
+# Kosong = mode data contoh tanpa backend
+ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 FROM nginx:alpine

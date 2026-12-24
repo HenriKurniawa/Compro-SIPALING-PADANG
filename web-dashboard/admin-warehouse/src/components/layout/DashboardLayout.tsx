@@ -7,6 +7,7 @@ import {
   ArrowUpFromLine,
   FileText,
   Users,
+  UtensilsCrossed,
   MapPin,
   LifeBuoy,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     { label: 'Stok Masuk', path: '/stock-in', icon: ArrowDownToLine },
     { label: 'Stok Keluar', path: '/stock-out', icon: ArrowUpFromLine },
     { label: 'Laporan Setoran', path: '/reports', icon: FileText },
+    { label: 'Menu & Harga', path: '/menus', icon: UtensilsCrossed },
     { label: 'Rider & Gerobak', path: '/riders', icon: Users },
   ];
 

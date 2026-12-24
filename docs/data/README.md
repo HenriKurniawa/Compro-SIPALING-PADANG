@@ -1,17 +1,34 @@
 # Data Model / ERD
 
-Status: belum final; harus mengikuti SRS dan alur operasional yang telah dikonfirmasi.
+Status: sudah dipakai backend, **belum dicocokkan dengan ERD di SDD** karena dokumennya tidak ada di repo.
+Definisi lengkap semua kolom ada di `backend/database/migrations/`.
 
-Entitas kandidat untuk dibahas, bukan skema final:
-- Region / Wilayah
-- Central Kitchen / Dapur Pusat
-- Cart / Gerobak
-- User / Pengguna dan Role
-- Rider Assignment / Penugasan Rider
-- Operational Schedule / Jadwal Operasional
-- Stock Movement / Pergerakan Barang
-- Sales Record / Catatan Penjualan
-- Daily Settlement / Setoran Harian
-- Location Record / Catatan Lokasi (jika fitur lokasi disepakati)
+```mermaid
+erDiagram
+  branches ||--o{ users : "cabang"
+  branches ||--o{ stock_in : ""
+  branches ||--o{ stock_allocations : ""
+  users ||--o{ stock_in : "mencatat"
+  users ||--o{ stock_allocations : "menerima"
+  stock_in ||--|{ stock_in_items : ""
+  stock_allocations ||--|{ stock_allocation_items : ""
+  menu_items ||--o{ stock_in_items : ""
+  menu_items ||--o{ stock_allocation_items : ""
+  users ||--o{ rider_stock : "gerobak"
+  menu_items ||--o{ rider_stock : ""
+  users ||--o{ rider_stock_logs : ""
+  menu_items ||--o{ rider_stock_logs : ""
+  users ||--o{ rider_shifts : "jam kerja"
+  users |o--o{ orders : "customer"
+  users ||--o{ orders : "rider"
+  orders ||--o{ order_items : ""
+  menu_items ||--o{ order_items : ""
+  orders ||--o| payments : ""
+  users ||--o| loyalty_accounts : ""
+  users ||--o{ loyalty_ledger : ""
+  orders ||--o{ loyalty_ledger : ""
+  orders |o--o{ whatsapp_logs : ""
+  users ||--o{ push_tokens : "HP"
+```
 
-Jangan membuat migrasi final sebelum field, relasi, aturan retensi, dan hak akses dikonfirmasi.
+`otp_codes` berdiri sendiri karena nomornya belum tentu punya akun. Posisi GPS hanya ada di Redis, tidak di PostgreSQL.

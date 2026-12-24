@@ -25,16 +25,30 @@
         "backgroundColor": "#922D20",
         "foregroundImage": "./assets/logo.png"
       },
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Lokasi dipakai untuk menampilkan gerobakmu di peta customer dan Korlap selama status Sedang bekerja."
+          "locationWhenInUsePermission": "Lokasi dipakai untuk menampilkan gerobakmu di peta customer dan Korlap selama status Sedang bekerja.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "Lokasi dipakai untuk menampilkan gerobakmu di peta customer dan Korlap selama status Sedang bekerja."
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#922D20",
+          "defaultChannel": "pesanan"
+        }
+      ],
+      "expo-task-manager"
     ]
   }
 }

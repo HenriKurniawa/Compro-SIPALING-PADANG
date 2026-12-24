@@ -49,5 +49,6 @@ Daftar endpoint untuk teman backend ada di **API.md**.
 
 ## Catatan
 - "Ingat perangkat ini" baru tampilan; perlu refresh token dari backend supaya benar-benar tersimpan.
-- Status pesanan dicek tiap 4 detik. Nanti bisa diganti push notification (FCM) sesuai SDD.
-- Nomor CS WhatsApp (`6281100000000`) masih contoh, ganti di `LoginScreen.tsx` dan `AccountScreen.tsx`.
+- Status pesanan dicek tiap 4 detik. Aplikasi hasil build juga menerima notifikasi.
+- Nomor CS WhatsApp diisi lewat `EXPO_PUBLIC_CS_WHATSAPP`. Bila kosong, tombol CS tidak tampil.
+- Memasang di HP dan membuat APK: `docs/PANDUAN_HP.md`.

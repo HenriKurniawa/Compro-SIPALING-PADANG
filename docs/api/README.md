@@ -1,6 +1,7 @@
 # API Contract
 
-Status: belum ada kontrak API final.
+Status: diimplementasikan di `backend/`, belum disahkan sebagai kontrak final. Daftar endpoint beserta role,
+format request, dan validasinya ada di `/api/docs` saat backend berjalan. Cara menjalankan: `backend/README.md`.
 
 Sebelum integrasi:
 1. Sepakati format URL, versi API, JSON, dan format error.

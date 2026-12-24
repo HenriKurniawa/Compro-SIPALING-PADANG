@@ -1,36 +1,33 @@
-const http = require('http');
+const http = require('node:http');
+const app = require('./app');
+const config = require('./config');
+const { pool } = require('./config/db');
+const kv = require('./config/kv');
+const orders = require('./services/order.service');
+const realtime = require('./services/realtime');
 
-const PORT = Number(process.env.PORT || 4000);
+const server = http.createServer(app);
+const closeSockets = realtime.attach(server);
 
-const server = http.createServer((req, res) => {
-  const url = (req.url || '/').split('?')[0];
+const expiryTimer = setInterval(
+  () => orders.expireOrders().catch((err) => console.error('Gagal menutup pesanan kedaluwarsa:', err.message)),
+  30_000,
+);
 
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-
-  if (req.method === 'GET' && (url === '/health' || url === '/api/health' || url === '/')) {
-    res.writeHead(200);
-    res.end(
-      JSON.stringify({
-        success: true,
-        status: 'ok',
-        service: 'sipaling-backend',
-        mode: 'placeholder',
-        timestamp: new Date().toISOString(),
-      }),
-    );
-    return;
-  }
-
-  res.writeHead(501);
-  res.end(
-    JSON.stringify({
-      success: false,
-      message: 'Backend endpoint belum diimplementasikan (placeholder aktif).',
-      path: url,
-    }),
-  );
+server.listen(config.port, '0.0.0.0', () => {
+  console.log(`sipaling-backend berjalan di port ${config.port}. Dokumentasi: /api/docs`);
+  if (config.demoMode) console.warn('DEMO_MODE aktif: OTP selalu 123456. Jangan dipakai dengan data pelanggan asli.');
+  if (!config.whatsapp.enabled) console.warn('WhatsApp belum diatur: OTP dan pesan hanya ditulis di log ini.');
+  if (!config.redisUrl) console.warn('REDIS_URL kosong: posisi GPS disimpan di memori proses.');
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`sipaling-backend placeholder listening on port ${PORT}`);
-});
+function shutdown() {
+  clearInterval(expiryTimer);
+  closeSockets();
+  server.close(async () => {
+    await Promise.allSettled([pool.end(), kv.close()]);
+    process.exit(0);
+  });
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

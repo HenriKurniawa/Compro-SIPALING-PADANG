@@ -9,4 +9,5 @@ export * from './StockOutFormPage';
 export * from './StockOutDetailPage';
 export * from './ReportsPage';
 export * from './RidersPage';
+export * from './MenusPage';
 export * from './ProfilePage';

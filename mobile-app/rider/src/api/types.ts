@@ -17,6 +17,10 @@ export interface RidersApi {
   /** identifier = nomor HP atau username (SDD: login semua role pakai nomor/username + password) */
   login(identifier: string, password: string): Promise<{ token: string; rider: Rider }>;
   logout(): Promise<void>;
+  /** Daftarkan HP ini untuk menerima notifikasi pesanan. */
+  registerPushToken(token: string): Promise<void>;
+  /** Akun dari token yang sedang dipakai (setelah login lewat landing page). */
+  getMe(): Promise<Rider>;
 
   // UC-15 Mulai & Akhiri Bekerja
   setWorking(working: boolean): Promise<Rider>;
@@ -39,6 +43,7 @@ export interface RidersApi {
     method: PaymentMethod;
     cashReceived?: number;
     memberPhone?: string;
+    rewardMenuId?: string; // satu lauk ini gratis, nasi ikut gratis bila dibeli (UC-31)
   }): Promise<Transaction>;
 
   // UC-35 Perbarui stok gerobak

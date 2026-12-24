@@ -12,6 +12,21 @@ export const httpApi: CustomerApi = {
   completeRegistration: async (registrationToken, password) => {
     await request('POST', '/auth/register/complete', { registrationToken, password });
   },
+  requestPasswordReset: async (phone) => {
+    await request('POST', '/auth/password/request-otp', { phone });
+  },
+  verifyPasswordReset: (phone, code) => request('POST', '/auth/password/verify-otp', { phone, code }),
+  completePasswordReset: async (resetToken, password) => {
+    await request('POST', '/auth/password/complete', { resetToken, password });
+  },
+  getMe: async () => {
+    const { role, user } = await request<{ role: string; user: Customer }>('GET', '/auth/me');
+    if (role !== 'customer') throw new Error('Akun ini bukan akun Customer.');
+    return user;
+  },
+  registerPushToken: async (token) => {
+    await request('POST', '/users/me/push-token', { token });
+  },
   logout: async () => {
     await request('POST', '/auth/logout');
   },
@@ -28,6 +43,8 @@ export const httpApi: CustomerApi = {
   cancelOrder: async (id) => {
     await request('POST', `/orders/${id}/cancel`);
   },
+
+  useReward: (id, menuId) => request<Order>('POST', `/orders/${id}/reward`, { menuId }),
 
   getHistory: () => request<Order[]>('GET', '/customers/me/orders'),
   getLoyalty: () => request<Loyalty>('GET', '/customers/me/loyalty'),

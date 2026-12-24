@@ -9,12 +9,8 @@ export const StockInFormPage: React.FC = () => {
   const navigate = useNavigate();
 
   const now = new Date();
-  const defaultDate = now.toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const defaultTime = now.toLocaleTimeString('id-ID', {
+  const defaultDate = now.toLocaleDateString('sv-SE');
+  const defaultTime = now.toLocaleTimeString('sv-SE', {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -33,6 +29,7 @@ export const StockInFormPage: React.FC = () => {
   });
 
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const handleQtyChange = (menuName: string, val: number) => {
     setQuantities((prev) => ({
@@ -43,7 +40,7 @@ export const StockInFormPage: React.FC = () => {
 
   const totalPortions = Object.values(quantities).reduce((a, b) => a + b, 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -56,14 +53,14 @@ export const StockInFormPage: React.FC = () => {
       return;
     }
 
-    addStockIn({
-      date,
-      time,
-      by,
-      items,
-    });
-
-    navigate('/stock-in');
+    setSaving(true);
+    try {
+      await addStockIn({ date, time, by, items });
+      navigate('/stock-in');
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
   };
 
   return (
@@ -99,15 +96,15 @@ export const StockInFormPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input
               label="Tanggal Masuk"
+              type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              placeholder="e.g. 16 Nov 2026"
             />
             <Input
               label="Waktu Terima"
+              type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              placeholder="e.g. 05:30"
             />
             <Input
               label="Petugas Penerima"
@@ -188,7 +185,7 @@ export const StockInFormPage: React.FC = () => {
           >
             Batal
           </Button>
-          <Button type="submit" variant="orange" size="md">
+          <Button type="submit" variant="orange" size="md" disabled={saving}>
             <Save size={16} />
             <span>Simpan Stok Masuk</span>
           </Button>

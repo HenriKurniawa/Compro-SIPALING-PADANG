@@ -15,6 +15,10 @@ import { menuImage } from '../utils/menuImage';
 
 type Phase = 'menu' | 'pilih' | 'qris' | 'tunai' | 'selesai';
 
+/** Hadiah = 1 paket nasi + lauk: satu nasi ikut gratis bila ada di keranjang. */
+const RICE_ID = 'nasi';
+const ricePrice = (items: MenuItem[]) => items.find((m) => m.id === RICE_ID)?.price ?? 0;
+
 export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
   const insets = useSafeAreaInsets();
   const toast = useToast(2200);
@@ -24,6 +28,7 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [phase, setPhase] = useState<Phase>('menu');
   const [member, setMember] = useState<Member | null>(null);
+  const [rewardId, setRewardId] = useState<string | null>(null);
   const [trx, setTrx] = useState<Transaction | null>(null);
 
   const load = useCallback(async () => {
@@ -45,7 +50,10 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
 
   const picked = useMemo(() => menu.filter((m) => cart[m.id]).map((m) => ({ ...m, qty: cart[m.id] })), [menu, cart]);
   const count = picked.reduce((s, m) => s + m.qty, 0);
-  const total = picked.reduce((s, m) => s + m.qty * m.price, 0);
+  const subtotal = picked.reduce((s, m) => s + m.qty * m.price, 0);
+  // Hadiah hanya berlaku selama member dan menunya masih ada di keranjang.
+  const reward = member?.rewardAvailable ? picked.find((m) => m.id === rewardId) : undefined;
+  const total = subtotal - (reward ? reward.price + ricePrice(picked) : 0);
 
   const change = (m: MenuItem, d: number) => {
     const q = Math.max(0, Math.min(m.stock, (cart[m.id] ?? 0) + d));
@@ -64,6 +72,7 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
   const reset = () => {
     setCart({});
     setMember(null);
+    setRewardId(null);
     setTrx(null);
     setPhase('menu');
     load();
@@ -75,6 +84,7 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
       method,
       cashReceived,
       memberPhone: member?.phone,
+      rewardMenuId: reward?.id,
     });
     setTrx(t);
     setPhase('selesai');
@@ -133,7 +143,12 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
         picked={picked}
         total={total}
         member={member}
-        onMember={setMember}
+        rewardId={reward?.id ?? null}
+        onReward={setRewardId}
+        onMember={(m) => {
+          setMember(m);
+          setRewardId(null);
+        }}
         onClose={() => setPhase('menu')}
         onPick={(m) => setPhase(m)}
       />
@@ -208,6 +223,8 @@ function PaySheet({
   picked,
   total,
   member,
+  rewardId,
+  onReward,
   onMember,
   onClose,
   onPick,
@@ -216,6 +233,8 @@ function PaySheet({
   picked: (MenuItem & { qty: number })[];
   total: number;
   member: Member | null;
+  rewardId: string | null;
+  onReward: (menuId: string | null) => void;
   onMember: (m: Member | null) => void;
   onClose: () => void;
   onPick: (m: 'qris' | 'tunai') => void;
@@ -254,6 +273,18 @@ function PaySheet({
             </Txt>
           </View>
         ))}
+        {picked
+          .filter((m) => m.id === rewardId)
+          .map((m) => (
+            <View key={m.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Txt weight="bold" size={15} color={colors.greenFg}>
+                Hadiah: {ricePrice(picked) ? 'nasi + ' : ''}{m.name}
+              </Txt>
+              <Txt weight="bold" size={15} color={colors.greenFg}>
+                −{rupiah(m.price + ricePrice(picked))}
+              </Txt>
+            </View>
+          ))}
         <View style={s.totalRow}>
           <Txt weight="extrabold" size={17}>
             Total
@@ -274,7 +305,7 @@ function PaySheet({
             </Txt>
             <Txt size={12} color={colors.greenFg}>
               {member.rewardAvailable
-                ? 'Punya bonus 1 paket nasi + lauk. Tanyakan apakah mau dipakai.'
+                ? 'Punya hadiah 1 paket nasi + lauk. Tanyakan apakah mau dipakai.'
                 : `${member.completedTransactions % 10}/10 transaksi menuju bonus`}
             </Txt>
           </View>
@@ -308,6 +339,27 @@ function PaySheet({
           ) : null}
         </View>
       )}
+
+      {member?.rewardAvailable ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {picked.filter((m) => m.id !== RICE_ID).map((m) => {
+            const on = m.id === rewardId;
+            return (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => onReward(on ? null : m.id)}
+                style={[s.cashChip, on && { backgroundColor: colors.greenBg, borderColor: colors.greenFg }]}
+              >
+                <Txt weight="bold" size={13} color={on ? colors.greenFg : colors.text}>
+                  {on ? `Gratis: ${m.name}` : `Gratiskan ${m.name}`}
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <PayOption icon="grid" title="QRIS" sub="Scan kode QR" onPress={() => onPick('qris')} />

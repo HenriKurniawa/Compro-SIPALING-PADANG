@@ -10,6 +10,7 @@ export type TabParamList = {
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
+  ForgotPassword: undefined;
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Menu: undefined;
   Checkout: undefined;
