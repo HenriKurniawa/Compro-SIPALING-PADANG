@@ -21,9 +21,59 @@ services:
       context: ./backend
     container_name: sipaling-backend
     environment:
-      - PORT=4000
+      PORT: 4000
+      DATABASE_URL: postgres://sipaling:${POSTGRES_PASSWORD:-sipaling}@postgres:5432/sipaling
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Isi JWT_SECRET di file .env (openssl rand -hex 32)}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080/api}
+      QRIS_STATIC_PAYLOAD: ${QRIS_STATIC_PAYLOAD:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_OTP_TEMPLATE: ${WHATSAPP_OTP_TEMPLATE:-verification_code}
+      WHATSAPP_OTP_TEMPLATE_LANG: ${WHATSAPP_OTP_TEMPLATE_LANG:-id}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     expose:
       - "4000"
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sipaling-postgres
+    environment:
+      POSTGRES_USER: sipaling
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sipaling}
+      POSTGRES_DB: sipaling
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sipaling -d sipaling"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sipaling-redis
+    # Hanya data sementara (posisi GPS, sesi logout), tidak perlu disimpan ke disk
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
     networks:
       - sipaling-net
@@ -31,6 +81,9 @@ services:
   landingpage:
     build:
       context: ./web-dashboard/landingpage
+      args:
+        VITE_API_URL: /api
+        VITE_DEMO_MODE: ${DEMO_MODE:-false}
     container_name: sipaling-landingpage
     expose:
       - "80"
@@ -43,6 +96,7 @@ services:
       context: ./web-dashboard/korlap
       args:
         VITE_BASE_PATH: /korlap/
+        VITE_API_URL: /api
     container_name: sipaling-korlap
     expose:
       - "80"
@@ -55,6 +109,7 @@ services:
       context: ./web-dashboard/admin-warehouse
       args:
         VITE_BASE_PATH: /warehouse/
+        VITE_API_URL: /api
     container_name: sipaling-warehouse
     expose:
       - "80"
@@ -65,6 +120,8 @@ services:
   customer:
     build:
       context: ./mobile-app/customer
+      args:
+        EXPO_PUBLIC_API_URL: /api
     container_name: sipaling-customer
     expose:
       - "80"
@@ -75,6 +132,8 @@ services:
   rider:
     build:
       context: ./mobile-app/rider
+      args:
+        EXPO_PUBLIC_API_URL: /api
     container_name: sipaling-rider
     expose:
       - "80"
@@ -91,6 +150,9 @@ services:
     restart: unless-stopped
     networks:
       - sipaling-net
+
+volumes:
+  postgres-data:
 
 networks:
   sipaling-net:
