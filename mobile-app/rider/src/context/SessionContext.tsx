@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, setAuthToken, USE_MOCK } from '../api';
+import { registerPush } from '../services/push';
 import { handoffToken } from '../api/handoff';
 import type { Rider } from '../types';
 
@@ -46,6 +47,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
     })();
   }, []);
+
+  const accountId = rider?.id;
+  useEffect(() => {
+    if (accountId && !USE_MOCK) void registerPush(api.registerPushToken);
+  }, [accountId]);
 
   const login = useCallback(async (identifier: string, password: string) => {
     const res = await api.login(identifier, password);

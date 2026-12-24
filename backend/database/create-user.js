@@ -6,11 +6,24 @@ const auth = require('../src/services/auth.service');
 const { normalizePhone } = require('../src/utils/format');
 const { validate, newPassword } = require('../src/utils/validate');
 
+/** Admin Warehouse dan Korlap yang lupa password: --reset --username ari */
+async function resetPassword({ username }) {
+  const password = validate(newPassword, process.env.USER_PASSWORD ?? '');
+  const { rows } = await query(
+    `UPDATE users SET password_hash = $2, token_version = token_version + 1
+      WHERE role IN ('warehouse', 'korlap') AND lower(username) = lower($1) AND deleted_at IS NULL RETURNING id, username`,
+    [username ?? '', await auth.hashPassword(password)],
+  );
+  if (!rows[0]) throw new Error('--username tidak ditemukan.');
+  console.log(`Password ${rows[0].username} (${rows[0].id}) sudah diganti.`);
+}
+
 async function main() {
   const option = { type: 'string' };
   const { values } = parseArgs({
-    options: { role: option, name: option, email: option, username: option, phone: option, branch: option },
+    options: { role: option, name: option, email: option, username: option, phone: option, branch: option, reset: { type: 'boolean' } },
   });
+  if (values.reset) return resetPassword(values);
   if (!['warehouse', 'korlap'].includes(values.role)) throw new Error('--role harus warehouse atau korlap.');
   if (!values.name || !values.username) throw new Error('--name dan --username wajib diisi.');
   const password = validate(newPassword, process.env.USER_PASSWORD ?? '');

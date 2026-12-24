@@ -66,11 +66,9 @@ src/
 assets/                  logo & foto menu contoh
 ```
 
-## Belum dikerjakan / perlu keputusan
+## Catatan
 
-- **Push notification (FCM)** untuk permintaan pesanan saat aplikasi tertutup. Perlu `expo-notifications`, akun Firebase, dan development build. Untuk sementara, daftar pesanan diambil ulang tiap 8 detik saat aplikasi terbuka.
-- **Lokasi di latar belakang** (SDD 8.2: foreground service "Sedang bekerja"). Perlu `expo-task-manager` + izin lokasi *Always* dan development build. Saat ini lokasi hanya terkirim selama aplikasi terbuka.
-- **Format pesan WebSocket** lokasi: aplikasi mengirim `{ "type": "location", lat, lng, recordedAt }` ke `/ws/tracking?token=…`. Sesuaikan dengan server NestJS (WebSocket biasa atau Socket.IO).
-- **Pakai bonus loyalitas (UC-31)** saat transaksi offline: aplikasi sudah menampilkan apakah member punya bonus, tapi cara memotong harganya perlu diputuskan tim.
-- **Google Maps API key** wajib diisi sebelum build untuk Play Store / App Store (tidak perlu di Expo Go). Lihat dokumentasi `react-native-maps`.
-- **Foto menu** di `assets/menu` hanya contoh beresolusi rendah. Di backend asli, foto diambil dari `imageUrl`.
+- Memasang di HP dan membuat APK: `docs/PANDUAN_HP.md`.
+- Notifikasi pesanan dan GPS saat layar mati hanya jalan di aplikasi hasil build, tidak di Expo Go atau browser. Keduanya belum diuji di HP asli.
+- **Google Maps API key** wajib diisi sebelum membuat APK.
+- Foto menu diambil dari `imageUrl`. Menu tanpa foto memakai gambar di `assets/menu` bila namanya cocok.

@@ -35,6 +35,7 @@ services:
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_OTP_TEMPLATE: ${WHATSAPP_OTP_TEMPLATE:-verification_code}
       WHATSAPP_OTP_TEMPLATE_LANG: ${WHATSAPP_OTP_TEMPLATE_LANG:-id}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,6 +65,27 @@ services:
     networks:
       - sipaling-net
 
+  # Backup database tiap hari ke folder ./backups
+  backup:
+    image: postgres:16-alpine
+    container_name: sipaling-backup
+    environment:
+      PGHOST: postgres
+      PGUSER: sipaling
+      PGPASSWORD: ${POSTGRES_PASSWORD:-sipaling}
+      PGDATABASE: sipaling
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./backend/database/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - sipaling-net
+
   redis:
     image: redis:7-alpine
     container_name: sipaling-redis
@@ -84,6 +106,9 @@ services:
       args:
         VITE_API_URL: /api
         VITE_DEMO_MODE: ${DEMO_MODE:-false}
+        VITE_PLAY_STORE_URL: ${PLAY_STORE_URL:-}
+        VITE_APP_STORE_URL: ${APP_STORE_URL:-}
+        VITE_CS_WHATSAPP: ${CS_WHATSAPP:-}
     container_name: sipaling-landingpage
     expose:
       - "80"
@@ -122,6 +147,7 @@ services:
       context: ./mobile-app/customer
       args:
         EXPO_PUBLIC_API_URL: /api
+        EXPO_PUBLIC_CS_WHATSAPP: ${CS_WHATSAPP:-}
     container_name: sipaling-customer
     expose:
       - "80"

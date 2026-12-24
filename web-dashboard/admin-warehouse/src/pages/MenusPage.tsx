@@ -33,7 +33,7 @@ export const MenusPage: React.FC = () => {
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    void run({ name: String(form.get('name')).trim(), price: Number(form.get('price')) });
+    void run({ name: String(form.get('name')).trim(), price: Number(form.get('price')), imageUrl: String(form.get('imageUrl')).trim() || null });
   };
 
   const columns: Column<MenuItem>[] = [
@@ -79,6 +79,15 @@ export const MenusPage: React.FC = () => {
         <form key={current?.id ?? 'new'} onSubmit={submit} className="flex flex-col gap-4">
           <Input label="Nama menu" aria-label="Nama menu" name="name" required maxLength={80} defaultValue={current?.name} />
           <Input label="Harga (Rp)" aria-label="Harga" name="price" type="number" required min={0} max={10000000} step={1} defaultValue={current?.price} />
+          <Input
+            label="Tautan foto (opsional)"
+            aria-label="Tautan foto"
+            name="imageUrl"
+            type="url"
+            placeholder="https://..."
+            defaultValue={current?.imageUrl ?? ''}
+            helperText="Kosongkan untuk memakai foto bawaan aplikasi"
+          />
           {error && <p role="alert" className="text-xs font-semibold text-red-600">{error}</p>}
           <div className="flex justify-between gap-3">
             {current ? (

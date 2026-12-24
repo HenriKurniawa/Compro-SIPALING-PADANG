@@ -5,7 +5,7 @@ const realtime = require('../services/realtime');
 const views = require('../models/user');
 const { ApiError } = require('../utils/errors');
 const { normalizePhone } = require('../utils/format');
-const { z, text, phone, integer, date, uniqueBy, orderItems } = require('../utils/validate');
+const { z, text, phone, integer, date, coordinate, uniqueBy, orderItems } = require('../utils/validate');
 
 const roles = ['rider'];
 const tag = 'Rider';
@@ -27,6 +27,13 @@ module.exports = [
       await tracking.setWorking(user.id, body.isWorking);
       realtime.publishRider(body.isWorking ? 'rider:active' : 'rider:inactive', user, null);
       return views.rider(user, body.isWorking);
+    },
+  },
+  {
+    method: 'post', path: '/riders/me/location', roles, tag, body: coordinate(),
+    summary: 'Kirim posisi GPS saat aplikasi berjalan di latar belakang. Saat aplikasi terbuka dipakai WebSocket.',
+    handler: async ({ user, body }) => {
+      if (!(await realtime.receivePosition(user, body))) throw new ApiError(409, 'Tekan Mulai Bekerja sebelum mengirim lokasi.');
     },
   },
   {

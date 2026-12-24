@@ -1,6 +1,7 @@
 const auth = require('../services/auth.service');
 const loyalty = require('../services/loyalty.service');
 const tracking = require('../services/tracking.service');
+const push = require('../services/push.service');
 const realtime = require('../services/realtime');
 const { query, tx } = require('../config/db');
 const { ACTIVE } = require('../models/order');
@@ -29,6 +30,7 @@ const loginBody = z
   })
   .refine((b) => (b.identifier ?? b.username)?.trim(), 'Email, nomor HP, atau username wajib diisi.');
 
+const otpCode = z.string('Kode OTP wajib diisi.').regex(/^\d{6}$/, 'Kode OTP harus 6 angka.');
 const passwordBody = z.object({ oldPassword: password, newPassword });
 
 /** Akun dihapus: data pribadi dikosongkan, catatan transaksi tetap ada untuk laporan (UU PDP). */
@@ -47,6 +49,7 @@ async function deleteAccount(user) {
     await db.query('DELETE FROM whatsapp_logs WHERE phone = $1', [user.phone]);
     await db.query('DELETE FROM otp_codes WHERE phone = $1', [user.phone]);
   });
+  await push.forgetUser(user.id);
   realtime.closeUser(user.id);
 }
 
@@ -82,7 +85,7 @@ module.exports = [
   },
   {
     method: 'post', path: '/auth/register/verify-otp', tag: 'Akun', status: 200,
-    body: z.object({ phone, code: z.string('Kode OTP wajib diisi.').regex(/^\d{6}$/, 'Kode OTP harus 6 angka.') }),
+    body: z.object({ phone, code: otpCode }),
     summary: 'Verifikasi OTP (UC-02).',
     handler: ({ body }) => auth.verifyOtp(body),
   },
@@ -91,6 +94,34 @@ module.exports = [
     body: z.object({ registrationToken: z.string('Pendaftaran tidak valid.'), password: newPassword }),
     summary: 'Buat password dan aktifkan akun customer.',
     handler: async ({ body }) => loginResponse(await auth.completeRegistration(body)),
+  },
+  {
+    method: 'post', path: '/auth/password/request-otp', tag: 'Akun', body: z.object({ phone }),
+    summary: 'Lupa password customer: kirim OTP ke WhatsApp. Rider meminta reset ke Admin Warehouse.',
+    handler: ({ body }) => auth.requestPasswordReset(body),
+  },
+  {
+    method: 'post', path: '/auth/password/verify-otp', tag: 'Akun', body: z.object({ phone, code: otpCode }),
+    summary: 'Verifikasi OTP lupa password.',
+    handler: ({ body }) => auth.verifyPasswordReset(body),
+  },
+  {
+    method: 'post', path: '/auth/password/complete', tag: 'Akun',
+    body: z.object({ resetToken: z.string('Permintaan tidak valid.'), password: newPassword }),
+    summary: 'Simpan password baru. Semua perangkat lain keluar.',
+    handler: async ({ body }) => {
+      const result = await auth.completePasswordReset(body);
+      realtime.closeUser(result.user.id);
+      return loginResponse(result);
+    },
+  },
+  {
+    method: 'post', path: '/users/me/push-token', roles: [], tag: 'Akun',
+    body: z.object({ token: z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,200}\]$/, 'Token notifikasi tidak valid.') }),
+    summary: 'Daftarkan HP ini untuk menerima notifikasi.',
+    handler: async ({ user, session, body }) => {
+      await push.register(user, session, body.token);
+    },
   },
   {
     method: 'post', path: '/users/me/password', roles: [], tag: 'Akun', body: passwordBody,

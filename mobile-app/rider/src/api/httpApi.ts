@@ -40,6 +40,9 @@ export const httpApi: RidersApi = {
     if (role !== 'rider') throw new Error('Akun ini bukan akun Rider.');
     return user;
   },
+  registerPushToken: async (token) => {
+    await request('POST', '/users/me/push-token', { token });
+  },
   logout: async () => {
     closeTrackingSocket();
     await request<void>('POST', '/auth/logout');

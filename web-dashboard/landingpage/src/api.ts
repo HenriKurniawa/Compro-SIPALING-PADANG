@@ -124,9 +124,12 @@ export const api = {
   },
 };
 
+const csNumber = import.meta.env.VITE_CS_WHATSAPP;
+
+/** Tautan yang kosong tidak ditampilkan, supaya pengunjung tidak dibawa ke alamat contoh. */
 export const LINKS = {
-  playStore: import.meta.env.VITE_PLAY_STORE_URL || '#unduh',
-  appStore: import.meta.env.VITE_APP_STORE_URL || '#unduh',
-  whatsapp: import.meta.env.VITE_WHATSAPP_URL || 'https://wa.me/6280000000000',
-  download: import.meta.env.VITE_DOWNLOAD_URL || 'https://sipaling.id/unduh',
+  playStore: import.meta.env.VITE_PLAY_STORE_URL || '',
+  appStore: import.meta.env.VITE_APP_STORE_URL || '',
+  webApp: import.meta.env.VITE_CUSTOMER_URL || '/customer/',
+  whatsapp: csNumber ? `https://wa.me/${csNumber}` : '',
 };

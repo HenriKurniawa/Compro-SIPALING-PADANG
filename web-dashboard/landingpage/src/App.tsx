@@ -13,6 +13,7 @@ import {
   Navigation,
   Plus,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
   UtensilsCrossed,
@@ -632,7 +633,7 @@ function Faq() {
 function StoreButtons() {
   return (
     <>
-      <a className="store" href={LINKS.appStore} aria-label="Unduh di App Store">
+      {LINKS.appStore && <a className="store" href={LINKS.appStore} aria-label="Unduh di App Store">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.3.8 2.2-1.2 3-2.5c1-1.4 1.4-2.8 1.4-2.8s-2.6-1-2.5-4.1zM14 5.1c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z" />
         </svg>
@@ -640,14 +641,21 @@ function StoreButtons() {
           <small>Unduh di</small>
           <b>App Store</b>
         </span>
-      </a>
-      <a className="store" href={LINKS.playStore} aria-label="Unduh di Google Play">
+      </a>}
+      {LINKS.playStore && <a className="store" href={LINKS.playStore} aria-label="Unduh di Google Play">
         <svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden>
           <path d="M1 0.6 11.4 11 1 21.4c-.4-.2-.6-.7-.6-1.2V1.8c0-.5.2-1 .6-1.2zm11.4 11.4 2.9 2.9-12.2 6.9 9.3-9.8zm0-2-9.3-9.8 12.2 6.9-2.9 2.9zm3.9-1.6 3 1.7c.9.5.9 1.3 0 1.8l-3 1.7-3.1-3.1 3.1-2.1z" />
         </svg>
         <span>
           <small>Dapatkan di</small>
           <b>Google Play</b>
+        </span>
+      </a>}
+      <a className="store" href={LINKS.webApp} aria-label="Buka aplikasi di browser">
+        <Smartphone size={22} aria-hidden />
+        <span>
+          <small>Tanpa unduh</small>
+          <b>Buka di Browser</b>
         </span>
       </a>
     </>
@@ -669,12 +677,12 @@ function Download() {
         </div>
         <div className="qr-card">
           <span className="qr">
-            <QRCodeSVG value={LINKS.download} size={96} fgColor="#2A1C16" />
+            <QRCodeSVG value={LINKS.playStore || new URL(LINKS.webApp, window.location.origin).href} size={96} fgColor="#2A1C16" />
           </span>
           <b>
             Scan untuk
             <br />
-            unduh aplikasi
+            buka aplikasi
           </b>
         </div>
       </div>
@@ -693,36 +701,18 @@ function Footer() {
           <p>Rasa Minang, dekat di hati.</p>
         </div>
         <div className="footer-right">
-          <a className="wa-btn" href={LINKS.whatsapp} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden /> Hubungi via WhatsApp
-          </a>
-          <div className="socials">
-            <a href="#" aria-label="Instagram Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
-              </svg>
+          {LINKS.whatsapp && (
+            <a className="wa-btn" href={LINKS.whatsapp} target="_blank" rel="noreferrer">
+              <MessageCircle size={18} aria-hidden /> Hubungi via WhatsApp
             </a>
-            <a href="#" aria-label="TikTok Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
-                <path d="M14 3c.5 2.6 2.4 4.3 5 4.5" />
-              </svg>
-            </a>
-            <a href="#" aria-label="Facebook Sipaling">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M15 4h-2.5A3.5 3.5 0 0 0 9 7.5V21M6 11h8" />
-              </svg>
-            </a>
-          </div>
+          )}
         </div>
       </div>
       <div className="container footer-bottom">
         <span>© 2026 Sipaling NasPad · Padang Keliling</span>
         <nav aria-label="Informasi">
           <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a>
-          <a href="#syarat">Syarat &amp; Ketentuan</a>
+          <a href="/syarat-ketentuan.html" target="_blank" rel="noreferrer">Syarat &amp; Ketentuan</a>
         </nav>
       </div>
     </footer>

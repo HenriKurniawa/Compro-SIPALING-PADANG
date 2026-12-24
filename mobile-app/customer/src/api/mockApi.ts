@@ -44,6 +44,7 @@ const cartMenu: Record<string, MenuItem[]> = {
 type Account = Customer & { password: string };
 const accounts: Account[] = [{ id: 'CUS-001', name: 'Sasaw', phone: '6281234567890', password: 'naspad2026' }];
 let me: Account | null = null;
+const RICE_ID = 'nasi';
 let loyalty: Loyalty = { points: 0, target: 10, rewards: 0 };
 const pending = new Map<string, { name: string; phone: string }>();
 const regTokens = new Map<string, { name: string; phone: string }>();
@@ -246,8 +247,9 @@ export const mockApi: CustomerApi = {
     if (!o || !item) throw new ApiError(404, 'Pesanan tidak ditemukan.');
     if (o.reward || loyalty.rewards < 1) throw new ApiError(409, 'Belum ada hadiah yang bisa dipakai.');
     loyalty = { ...loyalty, rewards: loyalty.rewards - 1 };
-    o.reward = { menuId, discount: item.price };
-    o.total -= item.price;
+    const discount = item.price + (o.items.find((i) => i.menuId === RICE_ID)?.price ?? 0);
+    o.reward = { menuId, discount };
+    o.total -= discount;
     return { ...o };
   },
 
@@ -267,6 +269,20 @@ export const mockApi: CustomerApi = {
     const acc = requireLogin();
     acc.name = name;
     return { id: acc.id, name: acc.name, phone: acc.phone };
+  },
+  async registerPushToken() {},
+  async requestPasswordReset() {
+    await wait();
+  },
+  async verifyPasswordReset(phone, code) {
+    await wait();
+    if (code !== '123456' || !accounts.some((a) => a.phone === phone)) throw new ApiError(400, 'Kode OTP salah atau sudah kedaluwarsa.');
+    return { resetToken: phone };
+  },
+  async completePasswordReset(resetToken, password) {
+    await wait();
+    const acc = accounts.find((a) => a.phone === resetToken);
+    if (acc) acc.password = password;
   },
   async changePassword(oldPassword, newPassword) {
     await wait();

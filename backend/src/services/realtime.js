@@ -37,6 +37,13 @@ function publishRider(type, rider, position) {
   }
 }
 
+/** Menyimpan posisi rider lalu meneruskannya. false = rider belum mulai bekerja. */
+async function receivePosition(user, position) {
+  if (!(await tracking.savePosition(user.id, position))) return false;
+  publishRider('rider:moved', user, position);
+  return true;
+}
+
 async function onMessage(socket, raw) {
   let message;
   try {
@@ -47,9 +54,7 @@ async function onMessage(socket, raw) {
   const { user } = socket;
   // Aplikasi Rider memakai "location"; "rider:position" adalah nama event di SDD.
   if (user.role === 'rider' && ['location', 'rider:position'].includes(message?.type)) {
-    const position = validate(coordinate(), message);
-    if (await tracking.savePosition(user.id, position)) publishRider('rider:moved', user, position);
-    else send(socket, 'error', { message: 'Tekan Mulai Bekerja sebelum mengirim lokasi.' });
+    if (!(await receivePosition(user, validate(coordinate(), message)))) send(socket, 'error', { message: 'Tekan Mulai Bekerja sebelum mengirim lokasi.' });
   } else if (user.role === 'customer' && message?.type === 'subscribe') {
     socket.area = validate(coordinate(), message);
     send(socket, 'subscribed', {});
@@ -101,4 +106,4 @@ function attach(server) {
   };
 }
 
-module.exports = { attach, sendToUser, closeUser, publishRider };
+module.exports = { attach, sendToUser, closeUser, publishRider, receivePosition };

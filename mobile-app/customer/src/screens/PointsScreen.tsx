@@ -32,7 +32,7 @@ export default function PointsScreen() {
           <View style={{ backgroundColor: colors.greenBg, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Feather name="gift" size={24} color={colors.greenFg} />
             <Txt weight="bold" size={14} color={colors.greenFg} style={{ flex: 1 }}>
-              Kamu punya {rewards} porsi gratis! Pesan seperti biasa, lalu pilih menu gratismu di halaman Lacak Pesanan sebelum membayar.
+              Kamu punya {rewards} paket gratis! Pesan seperti biasa, lalu pilih lauk gratismu di halaman Lacak Pesanan sebelum membayar.
             </Txt>
           </View>
         ) : null}

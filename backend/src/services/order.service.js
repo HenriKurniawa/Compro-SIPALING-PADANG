@@ -5,6 +5,7 @@ const { ApiError } = require('../utils/errors');
 const { code, distanceKm, round2, rupiah } = require('../utils/format');
 const { dynamicQris } = require('../utils/qris');
 const { ORDER_SQL, ACTIVE, forCustomer, forRider, asTransaction } = require('../models/order');
+const push = require('./push.service');
 const loyalty = require('./loyalty.service');
 const tracking = require('./tracking.service');
 const realtime = require('./realtime');
@@ -70,10 +71,38 @@ async function notify(row, customerEvent = 'order:updated') {
   realtime.sendToUser(row.rider_id, 'order:updated', { order: forRider(row) });
 }
 
+const CUSTOMER_PUSH = {
+  menunggu_menu: (o) => ['Rider menerima panggilanmu', `Pilih menu untuk pesanan ${o.id}.`],
+  menunggu_bayar: (o) => ['Pesananmu diterima', `Bayar pesanan ${o.id} supaya rider mulai menyiapkannya.`],
+  ditolak: (o) => ['Pesanan ditolak', o.reject_reason ?? 'Coba pesan dari gerobak lain.'],
+  kedaluwarsa: (o) => ['Pesanan ditutup', `${o.reject_reason ?? 'Waktu habis'}. Kamu bisa memesan lagi.`],
+  diproses: (o) => ['Pembayaran dikonfirmasi', `Pesanan ${o.id} sedang disiapkan.`],
+  diantar: (o) => ['Pesanan sedang diantar', `Rider menuju lokasimu membawa pesanan ${o.id}.`],
+  selesai: () => ['Pesanan selesai', 'Kamu dapat 1 poin. Selamat makan!'],
+};
+const RIDER_PUSH = {
+  verifikasi: (o) => ['Cek pembayaran', `Customer sudah mengirim pembayaran ${o.id} (${rupiah(o.total)}).`],
+  dibatalkan: (o) => ['Pesanan dibatalkan', `Customer membatalkan ${o.id}.`],
+  kedaluwarsa: (o) => ['Pesanan ditutup', `${o.id} ditutup karena waktunya habis.`],
+};
+
+/** Notifikasi HP saat status berubah. Tidak ditunggu supaya respon tetap cepat. */
+function pushStatus(row) {
+  const customer = CUSTOMER_PUSH[row.status]?.(row);
+  const rider = RIDER_PUSH[row.status]?.(row);
+  if (customer) void push.sendToUser(row.customer_id, ...customer, { orderId: row.id });
+  if (rider) void push.sendToUser(row.rider_id, ...rider, { orderId: row.id });
+}
+
 /** Mengunci pesanan, menjalankan perubahan, lalu mengirim notifikasi setelah transaksi tersimpan. */
 async function change(id, user, fn, event) {
-  await tx(async (db) => fn(db, await lock(db, id, user)));
+  const before = await tx(async (db) => {
+    const order = await lock(db, id, user);
+    await fn(db, order);
+    return order.status;
+  });
   const row = await load(id);
+  if (row.status !== before) pushStatus(row);
   await notify(row, event);
   return present(row, user);
 }
@@ -111,14 +140,18 @@ function assertMinimum(type, subtotal) {
   }
 }
 
-/** Satu porsi dari menu yang dipilih menjadi gratis. Harga asli tetap tersimpan di order_items. */
+const RICE_ID = 'nasi';
+
+/** Reward = 1 paket nasi + lauk: satu porsi lauk yang dipilih, ditambah satu nasi bila ikut dipesan. Harga asli tetap di order_items. */
 async function applyReward(db, customerId, orderId, menuId, lines) {
   const line = lines.find((l) => l.menuId === menuId);
-  if (!line) throw new ApiError(400, 'Pilih menu gratis dari menu yang dipesan.');
+  if (!line || menuId === RICE_ID) throw new ApiError(400, 'Pilih lauk gratis dari menu yang dipesan.');
+  const discount = line.price + (lines.find((l) => l.menuId === RICE_ID)?.price ?? 0);
   await loyalty.takeReward(db, customerId, orderId);
   await db.query('UPDATE orders SET reward_menu_id = $2, discount = $3, updated_at = now() WHERE id = $1', [
-    orderId, menuId, line.price,
+    orderId, menuId, discount,
   ]);
+  return discount;
 }
 
 /* ---------- Pesanan online ---------- */
@@ -164,6 +197,7 @@ async function createOrder(user, { cartId, type, items, location, address, note 
 
   const row = await load(id);
   realtime.sendToUser(rider.id, 'order:requested', { order: forRider(row) });
+  void push.sendToUser(rider.id, 'Pesanan baru', `${user.name} memesan, ${type === 'antar' ? 'minta diantar' : 'ambil di gerobak'}. Buka untuk menjawab.`, { orderId: id });
   return present(row, user);
 }
 
@@ -260,7 +294,11 @@ async function expireOrders() {
     for (const order of rows) await loyalty.returnReward(db, order);
     return rows;
   });
-  for (const { id } of expired) await notify(await load(id));
+  for (const { id } of expired) {
+    const row = await load(id);
+    pushStatus(row);
+    await notify(row);
+  }
   return expired.length;
 }
 
@@ -305,9 +343,9 @@ async function createOffline(user, { items, method, cashReceived, memberPhone, r
       [orderId, customerId, user.id, sum(lines)],
     );
     await saveItems(db, orderId, lines);
-    if (rewardMenuId) await applyReward(db, customerId, orderId, rewardMenuId, lines);
+    const discount = rewardMenuId ? await applyReward(db, customerId, orderId, rewardMenuId, lines) : 0;
 
-    const total = sum(lines) - (rewardMenuId ? lines.find((l) => l.menuId === rewardMenuId).price : 0);
+    const total = sum(lines) - discount;
     if (method === 'tunai' && (cashReceived ?? 0) < total) throw new ApiError(400, 'Uang yang diterima kurang.');
     await db.query(
       `INSERT INTO payments (order_id, method, amount, cash_received, verified_by, verified_at)

@@ -33,6 +33,10 @@ const config = {
   orderPaymentMinutes: int('ORDER_PAYMENT_MINUTES', 60),
   otpHourlyLimit: int('OTP_HOURLY_LIMIT', 200),
 
+  push: {
+    url: env.EXPO_PUSH_URL || 'https://exp.host/--/api/v2/push/send',
+    accessToken: env.EXPO_ACCESS_TOKEN || '',
+  },
   qrisStaticPayload: env.QRIS_STATIC_PAYLOAD || '',
   whatsapp: {
     token: env.WHATSAPP_TOKEN || '',

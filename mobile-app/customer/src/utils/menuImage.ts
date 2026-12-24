@@ -9,11 +9,12 @@ export const LOCAL_MENU_IMAGES: Record<string, ImageSourcePropType> = {
   perkedel: require('../../assets/menu/perkedel.jpg'),
 };
 
-export function getMenuSource(item: { imageUrl?: string; id: string }) {
+/** undefined = belum ada foto, layar menampilkan kotak polos. */
+export function getMenuSource(item: { imageUrl?: string; id: string }): ImageSourcePropType | undefined {
   if (item.imageUrl && item.imageUrl.startsWith('http')) {
     return { uri: item.imageUrl };
   }
-  return LOCAL_MENU_IMAGES[item.id] ?? require('../../assets/menu/rendang.jpg');
+  return LOCAL_MENU_IMAGES[item.id];
 }
 
 export const menuImage = getMenuSource;

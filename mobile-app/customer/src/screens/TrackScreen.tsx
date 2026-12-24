@@ -114,8 +114,11 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
       refreshLoyalty();
     }
   };
+  // Hadiah = 1 paket nasi + lauk. Nasinya ikut gratis bila ada di pesanan.
+  const rice = order.items.find((i) => i.menuId === 'nasi');
+  const sides = order.items.filter((i) => i !== rice);
   const canUseReward =
-    !order.reward && (loyalty?.rewards ?? 0) > 0 && (order.status === 'menunggu_rider' || order.status === 'menunggu_bayar');
+    sides.length > 0 && !order.reward && (loyalty?.rewards ?? 0) > 0 && (order.status === 'menunggu_rider' || order.status === 'menunggu_bayar');
 
   const finish = () => {
     setActive(null);
@@ -148,15 +151,15 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
         {canUseReward ? (
           <View style={{ backgroundColor: '#FFF1D6', borderRadius: radius.lg, padding: 14, gap: 10 }}>
             <Txt weight="extrabold" size={15} color={colors.maroonDark}>
-              Kamu punya {loyalty?.rewards} porsi gratis
+              Kamu punya {loyalty?.rewards} paket gratis
             </Txt>
             <Txt size={14} color={colors.text}>
-              Pilih satu porsi yang mau digratiskan di pesanan ini. Pilihan tidak bisa diganti.
+              {rice ? 'Pilih satu lauk. Satu nasi juga ikut gratis.' : 'Pilih satu lauk yang mau digratiskan.'} Pilihan tidak bisa diganti.
             </Txt>
-            {order.items.map((i) => (
+            {sides.map((i) => (
               <Button
                 key={i.menuId}
-                title={`Gratiskan ${i.name} (−${rupiah(i.price)})`}
+                title={`Gratiskan ${i.name} (−${rupiah(i.price + (rice?.price ?? 0))})`}
                 icon="gift"
                 variant="secondary"
                 disabled={busy}
@@ -267,7 +270,7 @@ export default function TrackScreen({ navigation, route }: ScreenProps<'Track'>)
           {order.reward ? (
             <Row
               icon="gift"
-              text={`Gratis 1 porsi ${order.items.find((i) => i.menuId === order.reward?.menuId)?.name ?? ''}`}
+              text={`Gratis ${rice ? 'nasi + ' : ''}${order.items.find((i) => i.menuId === order.reward?.menuId)?.name ?? 'lauk'}`}
               right={`−${rupiah(order.reward.discount)}`}
             />
           ) : null}

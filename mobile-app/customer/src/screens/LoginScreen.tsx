@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AuthLayout } from '../components/AuthLayout';
 import { Checkbox, Field, isValidPhone } from '../components/Field';
-import { Button, ErrorBox, Sheet, SheetTitle, Txt } from '../components/ui';
+import { Button, ErrorBox, Txt } from '../components/ui';
 import { useSession } from '../context/SessionContext';
 import { USE_MOCK, errMsg } from '../api';
 import { colors } from '../theme';
 import type { ScreenProps } from '../navigation';
-
-const CS_WHATSAPP = 'https://wa.me/6281100000000?text=Halo%20CS%20Sipaling%2C%20saya%20lupa%20password';
 
 export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
   const { login } = useSession();
@@ -17,7 +15,6 @@ export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [forgot, setForgot] = useState(false);
 
   const ready = isValidPhone(phone) && password.length > 0;
 
@@ -55,7 +52,7 @@ export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
       <Field label="Password" placeholder="Masukkan password" secure value={password} onChangeText={setPassword} onSubmitEditing={ready ? submit : undefined} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Checkbox label="Ingat perangkat ini" value={remember} onChange={setRemember} />
-        <Pressable accessibilityRole="button" onPress={() => setForgot(true)} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ForgotPassword')} hitSlop={8}>
           <Txt weight="bold" size={14} color={colors.maroon}>
             Lupa password?
           </Txt>
@@ -72,14 +69,6 @@ export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
           </Txt>
         </Pressable>
       </View>
-
-      <Sheet visible={forgot} onClose={() => setForgot(false)}>
-        <SheetTitle title="Lupa password?" onClose={() => setForgot(false)} />
-        <Txt size={15} color={colors.textMuted} style={{ lineHeight: 22 }}>
-          Hubungi Customer Service Sipaling lewat WhatsApp. Siapkan nomor yang kamu daftarkan, nanti CS bantu atur ulang password-mu.
-        </Txt>
-        <Button title="Chat CS via WhatsApp" icon="message-circle" variant="dark" onPress={() => Linking.openURL(CS_WHATSAPP)} />
-      </Sheet>
     </AuthLayout>
   );
 }

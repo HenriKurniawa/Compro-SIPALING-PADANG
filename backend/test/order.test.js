@@ -168,6 +168,12 @@ test('pesanan offline, member, dan reward setelah 10 transaksi', async () => {
   const free = (await sell({ items, method: 'tunai', cashReceived: 18000, memberPhone, rewardMenuId: 'rendang' })).data;
   assert.deepEqual([free.total, free.change], [18000, 0]);
   assert.equal((await sell({ items, method: 'qris', memberPhone, rewardMenuId: 'rendang' })).status, 409, 'reward hanya sekali');
+
+  // Paket nasi + lauk: satu nasi ikut gratis, dan nasi saja tidak bisa dipilih sebagai lauk.
+  for (let i = 0; i < 9; i++) assert.equal((await sell({ items, method: 'qris', memberPhone })).status, 201);
+  const meal = [{ menuId: 'nasi', qty: 2 }, { menuId: 'rendang', qty: 1 }];
+  assert.equal((await sell({ items: meal, method: 'qris', memberPhone, rewardMenuId: 'nasi' })).status, 400);
+  assert.equal((await sell({ items: meal, method: 'qris', memberPhone, rewardMenuId: 'rendang' })).data.total, 5000);
   assert.equal((await h.ok('GET', '/riders/me/menu', { token: rider })).find((m) => m.id === 'rendang').stock, 20, 'stok tetap manual');
 });
 

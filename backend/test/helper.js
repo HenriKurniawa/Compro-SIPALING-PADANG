@@ -14,7 +14,29 @@ Object.assign(process.env, {
   GPS_STALE_SECONDS: '60',
 });
 
+// Pengganti server Expo Push: mencatat semua notifikasi yang dikirim backend.
 const http = require('node:http');
+const pushed = [];
+const pushServer = http.createServer(async (req, res) => {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const messages = JSON.parse(Buffer.concat(chunks));
+  pushed.push(...messages);
+  res.end(JSON.stringify({
+    data: messages.map((m) =>
+      m.to.includes('sudahdihapus') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok' }),
+  }));
+});
+
+async function waitPush(to, title) {
+  for (let i = 0; i < 60; i++) {
+    const found = pushed.find((m) => m.to === to && m.title === title);
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`Notifikasi "${title}" tidak terkirim`);
+}
+
 const WebSocket = require('ws');
 const { pool, query } = require('../src/config/db');
 const kv = require('../src/config/kv');
@@ -27,6 +49,8 @@ let closeSockets;
 let base;
 
 async function start() {
+  await new Promise((resolve) => pushServer.listen(0, resolve));
+  require('../src/config').push.url = `http://localhost:${pushServer.address().port}`;
   await query('DROP SCHEMA public CASCADE');
   await query('CREATE SCHEMA public');
   await require('../database/migrate').migrate();
@@ -39,6 +63,8 @@ async function start() {
 
 async function stop() {
   closeSockets();
+  pushServer.closeAllConnections();
+  pushServer.close();
   await new Promise((resolve) => server.close(resolve));
   await pool.end();
   await kv.close();
@@ -109,4 +135,4 @@ async function startWorking(token, position = BUDI_POSITION) {
   await require('../src/services/tracking.service').savePosition(user.id, position);
 }
 
-module.exports = { start, stop, call, ok, login, connect, startWorking, query, kv, BUDI_POSITION, PASSWORD };
+module.exports = { pushed, waitPush, start, stop, call, ok, login, connect, startWorking, query, kv, BUDI_POSITION, PASSWORD };

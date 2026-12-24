@@ -80,7 +80,7 @@ Beberapa hal belum diputuskan di `docs/requirements/OPEN_QUESTIONS.md`. Sementar
 - Gerobak hilang dari peta Customer bila GPS berhenti mengirim selama 60 detik.
 - Stok gerobak diubah manual oleh Rider, tidak berkurang otomatis saat ada pesanan.
 - Stok gudang dipisah per cabang (Kertajaya, Darmo).
-- 1 transaksi selesai = 1 poin. 10 poin = gratis satu porsi menu yang dipilih dari pesanan.
+- 1 transaksi selesai = 1 poin. 10 poin = 1 paket gratis: satu porsi lauk pilihan, ditambah satu nasi bila ikut dipesan.
 - Hadiah dipilih Customer di halaman Lacak Pesanan sebelum membayar, dan kembali bila pesanan batal.
 - Mendaftar tidak memberi poin.
 - Customer bisa memilih menu dulu (alur aplikasi sekarang) atau memanggil Rider dulu lalu memilih menu
@@ -98,6 +98,7 @@ Angka di tiga poin pertama bisa diubah lewat environment, lihat `.env.example`.
 - Rider menerima `order:requested`, `order:updated`, `stock:allocated`. Customer menerima perubahan pesanannya.
 
 Aplikasi saat ini masih memuat ulang data secara berkala, jadi baru Rider yang memakai WebSocket.
+Saat aplikasi Rider di latar belakang, posisi dikirim lewat `POST /riders/me/location`.
 
 ## WhatsApp dan QRIS
 
@@ -106,7 +107,45 @@ API di Meta, isi variabel `WHATSAPP_*`, dan arahkan webhook ke `/api/webhooks/wh
 harus sudah disetujui Meta. Isi `QRIS_STATIC_PAYLOAD` dengan teks kode QRIS milik mitra; bila kosong,
 kode yang tampil hanya contoh dan tidak bisa dibayar.
 
-## Belum ada
+## Lupa password
 
-- Notifikasi push (Firebase) dan GPS Rider saat layar mati.
-- Tes otomatis di GitHub (CI) dan backup database.
+- Customer: tautan **Lupa password?** di aplikasi, dengan kode OTP WhatsApp.
+- Rider: diganti Admin Warehouse di halaman **Rider & Gerobak**.
+- Admin Warehouse dan Korlap: lewat terminal.
+
+```bash
+docker compose exec -e USER_PASSWORD='...' backend npm run user:create -- --reset --username ari
+```
+
+## Notifikasi HP
+
+Dikirim lewat Expo Push. Customer menerima perubahan status pesanan, Rider menerima pesanan baru dan
+kiriman stok. Aktif hanya di aplikasi hasil build, lihat `docs/PANDUAN_HP.md`. `EXPO_ACCESS_TOKEN` hanya perlu diisi bila
+"Enhanced push security" dinyalakan di akun Expo.
+
+## Backup database
+
+Container `backup` menyimpan salinan database tiap 24 jam di folder `backups/`, dan menghapus yang lebih
+lama dari `BACKUP_KEEP_DAYS` hari. Salinan ini ada di server yang sama, jadi pindahkan juga ke tempat lain secara berkala.
+
+Memulihkan ke database baru dulu, supaya data yang sekarang tidak tertimpa:
+
+```bash
+docker compose exec backup ls /backups
+docker compose exec backup createdb sipaling_pulih
+docker compose exec backup pg_restore -d sipaling_pulih /backups/NAMA_FILE.dump
+```
+
+Setelah isinya diperiksa, tukar nama databasenya:
+
+```bash
+docker compose stop backend
+docker compose exec backup psql -d postgres -c 'ALTER DATABASE sipaling RENAME TO sipaling_lama' \
+  -c 'ALTER DATABASE sipaling_pulih RENAME TO sipaling'
+docker compose start backend
+```
+
+## Tes otomatis
+
+`.github/workflows/ci.yml` menjalankan tes backend, build tiga web, serta cek kode dan bundel dua aplikasi HP
+di setiap pull request.

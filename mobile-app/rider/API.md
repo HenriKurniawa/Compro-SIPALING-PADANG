@@ -14,6 +14,7 @@ Bentuk data mengikuti `src/types.ts`. Kalau backend memakai nama/format lain, cu
 |---|---|---|---|
 | POST | `/auth/login` | `{ identifier, password, role: "rider" }` (identifier = nomor HP atau username) | `{ token, rider: Rider }` |
 | POST | `/auth/logout` | – | `204` (sekaligus set rider tidak bekerja) |
+| POST | `/users/me/push-token` | `{ token: "ExponentPushToken[…]" }` | `204`, dilepas otomatis saat logout |
 
 ## Status kerja & lokasi (UC-15)
 
@@ -21,8 +22,9 @@ Bentuk data mengikuti `src/types.ts`. Kalau backend memakai nama/format lain, cu
 |---|---|---|---|
 | PATCH | `/riders/me/status` | `{ isWorking: boolean }` | `Rider` |
 | WebSocket | `/ws/tracking?token=<jwt>` | kirim `{ "type": "location", lat, lng, recordedAt }` | – |
+| POST | `/riders/me/location` | `{ lat, lng }` (saat aplikasi di latar belakang) | `204`, atau `409` bila belum bekerja |
 
-Posisi dikirim ±10 detik sekali selama rider berstatus bekerja. Kalau server memakai Socket.IO, ganti bagian WebSocket di `httpApi.ts`.
+Posisi dikirim ±10 detik sekali selama rider berstatus bekerja.
 
 ## Pesanan online (UC-17 s.d. UC-20)
 
@@ -48,7 +50,7 @@ baru ──terima──> menunggu_bayar ──(customer bayar + konfirmasi via c
 
 Customer sudah memilih menu sejak membuat pesanan, jadi `items` selalu terisi. Setelah customer konfirmasi bayar di chatbot, backend mengisi `paymentMethod` lalu mengubah status ke `verifikasi`. Status ini sama dengan yang dibaca aplikasi Customer (`GET /orders/:id`).
 `reason` salah satu dari: `Stok menu habis`, `Lokasi terlalu jauh`, `Sedang ramai pembeli`, `Lainnya`.
-Aplikasi mengambil ulang daftar pesanan tiap 8 detik selama layar Pesanan Online terbuka. Push notification (FCM) belum dipasang.
+Aplikasi mengambil ulang daftar pesanan tiap 8 detik selama layar Pesanan Online terbuka. Aplikasi hasil build juga menerima notifikasi pesanan baru.
 
 ## Pesanan offline (UC-16, UC-34)
 

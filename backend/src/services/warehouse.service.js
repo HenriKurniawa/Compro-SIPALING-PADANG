@@ -2,6 +2,7 @@ const { query, tx } = require('../config/db');
 const { ApiError } = require('../utils/errors');
 const { code, wib } = require('../utils/format');
 const auth = require('./auth.service');
+const push = require('./push.service');
 const tracking = require('./tracking.service');
 const realtime = require('./realtime');
 
@@ -179,6 +180,7 @@ async function addStockOut(admin, { date, riderId, items }) {
   });
   const { rows } = await query(`${ALLOCATION_SQL} WHERE a.id = $1`, [id]);
   realtime.sendToUser(riderId, 'stock:allocated', { allocation: riderAllocationJson(rows[0]) });
+  void push.sendToUser(riderId, 'Kiriman stok dari gudang', 'Cek jumlahnya, lalu konfirmasi di Stok Gerobak.');
   return stockOutJson(rows[0]);
 }
 
@@ -234,7 +236,10 @@ async function updateRider(admin, riderId, { name, phone, cartId, active, passwo
     [riderId, name, phone, cartId, active, passwordHash],
   );
   if (active === false) await tracking.setWorking(riderId, false);
-  if (active === false || password) realtime.closeUser(riderId);
+  if (active === false || password) {
+    await push.forgetUser(riderId);
+    realtime.closeUser(riderId);
+  }
   return (await listRiders(admin)).find((r) => r.id === riderId);
 }
 

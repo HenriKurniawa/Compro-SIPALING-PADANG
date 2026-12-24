@@ -45,7 +45,7 @@ module.exports = [
   {
     method: 'post', path: '/orders/:id/reward', roles: ['customer', 'rider'], tag, status: 200,
     body: z.object({ menuId: text('Menu gratis') }),
-    summary: 'Pakai reward: satu porsi dari menu yang dipilih menjadi gratis (UC-31).',
+    summary: 'Pakai reward: satu porsi lauk yang dipilih, dan satu nasi bila ikut dipesan, menjadi gratis (UC-31).',
     handler: ({ user, params, body }) => orders.useReward(params.id, user, body.menuId),
   },
   {

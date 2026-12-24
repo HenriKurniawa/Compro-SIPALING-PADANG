@@ -5,8 +5,13 @@ export interface CustomerApi {
   login(phone: string, password: string): Promise<{ token: string; customer: Customer }>;
   requestRegisterOtp(name: string, phone: string): Promise<void>;
   verifyRegisterOtp(phone: string, code: string): Promise<{ registrationToken: string }>;
+  requestPasswordReset(phone: string): Promise<void>;
+  verifyPasswordReset(phone: string, code: string): Promise<{ resetToken: string }>;
+  completePasswordReset(resetToken: string, password: string): Promise<void>;
   completeRegistration(registrationToken: string, password: string): Promise<void>;
   logout(): Promise<void>;
+  /** Daftarkan HP ini untuk menerima notifikasi pesanan. */
+  registerPushToken(token: string): Promise<void>;
   /** Akun dari token yang sedang dipakai (setelah login lewat landing page). */
   getMe(): Promise<Customer>;
 
@@ -26,7 +31,7 @@ export interface CustomerApi {
   getOrder(id: string): Promise<Order>;
   getActiveOrder(): Promise<Order | null>;
   cancelOrder(id: string): Promise<void>;
-  /** UC-31: satu porsi menu ini di pesanan menjadi gratis. */
+  /** UC-31: satu porsi lauk ini, dan satu nasi bila ikut dipesan, menjadi gratis. */
   useReward(orderId: string, menuId: string): Promise<Order>;
 
   // UC-29 riwayat, UC-30 loyalitas

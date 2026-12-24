@@ -10,10 +10,11 @@ import { useSession } from '../context/SessionContext';
 import { useOrder } from '../context/OrderContext';
 import { api, errMsg, setAuthToken } from '../api';
 import { initials } from '../utils/format';
+import { csWhatsApp } from '../utils/support';
 import { colors, radius } from '../theme';
 import type { RootStackParamList } from '../navigation';
 
-const CS_WHATSAPP = 'https://wa.me/6281100000000?text=Halo%20CS%20Sipaling';
+const CS_WHATSAPP = csWhatsApp('Halo CS Sipaling');
 
 export default function AccountScreen() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -83,7 +84,9 @@ export default function AccountScreen() {
           Lainnya
         </Txt>
         <Group>
-          <Item icon="headphones" label="Hubungi Customer Service" onPress={() => Linking.openURL(CS_WHATSAPP)} />
+          {CS_WHATSAPP ? (
+            <Item icon="headphones" label="Hubungi Customer Service" onPress={() => Linking.openURL(CS_WHATSAPP)} />
+          ) : null}
           <Item icon="trash-2" label="Hapus akun" danger onPress={() => setAskDelete(true)} />
           <Item icon="log-out" label="Keluar" danger onPress={() => setAskLogout(true)} />
         </Group>

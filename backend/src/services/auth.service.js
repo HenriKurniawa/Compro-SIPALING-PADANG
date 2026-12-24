@@ -6,6 +6,7 @@ const { query, tx } = require('../config/db');
 const kv = require('../config/kv');
 const { ApiError } = require('../utils/errors');
 const { normalizePhone, code } = require('../utils/format');
+const push = require('./push.service');
 const whatsapp = require('./whatsapp.service');
 
 const OTP_MINUTES = 5;
@@ -83,15 +84,16 @@ async function login({ identifier, password, role = null }) {
   return { token: issueToken(user), user };
 }
 
-const logout = (session) => setSession(session, 'revoked');
+async function logout(session) {
+  await push.forgetSession(session);
+  await setSession(session, 'revoked');
+}
 
-async function requestOtp({ name, phone }) {
-  const { rowCount } = await query(
-    `SELECT 1 FROM users WHERE role = 'customer' AND phone = $1 AND deleted_at IS NULL`,
-    [phone],
-  );
-  if (rowCount) throw new ApiError(409, 'Nomor ini sudah terdaftar. Silakan masuk lewat aplikasi.');
+const findCustomer = async (phone) =>
+  (await query(`SELECT * FROM users WHERE role = 'customer' AND phone = $1 AND active AND deleted_at IS NULL`, [phone])).rows[0];
 
+/** Membuat dan mengirim kode OTP. send = false: semua batas tetap dihitung, tetapi kode tidak dikirim. */
+async function issueOtp({ name, phone, purpose, send = true }) {
   if ((await kv.incr(`otp:minute:${phone}`, 60)) > 1) {
     throw new ApiError(429, 'Tunggu 1 menit sebelum meminta kode lagi.');
   }
@@ -99,16 +101,17 @@ async function requestOtp({ name, phone }) {
     throw new ApiError(429, 'Terlalu banyak permintaan kode. Coba lagi 1 jam lagi.');
   }
   if ((await kv.incr('otp:hour:all', 3600)) > config.otpHourlyLimit) {
-    throw new ApiError(429, 'Pendaftaran sedang ramai. Coba lagi beberapa saat lagi.');
+    throw new ApiError(429, 'Permintaan kode sedang ramai. Coba lagi beberapa saat lagi.');
   }
+  if (!send) return;
 
   const otp = config.demoMode ? '123456' : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await query(
-    `INSERT INTO otp_codes (phone, name, code_hash, expires_at)
-     VALUES ($1, $2, $3, now() + make_interval(mins => $4))
-     ON CONFLICT (phone) DO UPDATE
+    `INSERT INTO otp_codes (phone, purpose, name, code_hash, expires_at)
+     VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))
+     ON CONFLICT (phone, purpose) DO UPDATE
        SET name = EXCLUDED.name, code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0`,
-    [phone, name, hashOtp(phone, otp), OTP_MINUTES],
+    [phone, purpose, name, hashOtp(phone, otp), OTP_MINUTES],
   );
   try {
     await whatsapp.sendOtp(phone, otp);
@@ -119,33 +122,77 @@ async function requestOtp({ name, phone }) {
   }
 }
 
-async function verifyOtp({ phone, code: otp }) {
+/** Mengembalikan nama yang disimpan bersama kode bila kodenya benar. */
+async function checkOtp({ phone, code: otp, purpose }) {
   // Hitungan percobaan dinaikkan lebih dulu supaya tebakan paralel tetap dibatasi.
   const { rows } = await query(
     `UPDATE otp_codes SET attempts = attempts + 1
-      WHERE phone = $1 AND expires_at > now() AND attempts < $2 RETURNING name, code_hash`,
-    [phone, OTP_MAX_ATTEMPTS],
+      WHERE phone = $1 AND purpose = $2 AND expires_at > now() AND attempts < $3 RETURNING name, code_hash`,
+    [phone, purpose, OTP_MAX_ATTEMPTS],
   );
-  if (!rows[0]) throw new ApiError(400, 'Kode OTP sudah kedaluwarsa. Minta kode baru.');
-  if (rows[0].code_hash !== hashOtp(phone, otp)) throw new ApiError(400, 'Kode OTP salah.');
-
-  await query('DELETE FROM otp_codes WHERE phone = $1', [phone]);
-  const registrationToken = jwt.sign({ purpose: 'register', phone, name: rows[0].name }, config.jwtSecret, {
-    expiresIn: '15m',
-  });
-  return { registrationToken };
+  if (!rows[0]) throw new ApiError(400, 'Kode OTP salah atau sudah kedaluwarsa. Minta kode baru.');
+  if (rows[0].code_hash !== hashOtp(phone, otp)) throw new ApiError(400, 'Kode OTP salah atau sudah kedaluwarsa.');
+  await query('DELETE FROM otp_codes WHERE phone = $1 AND purpose = $2', [phone, purpose]);
+  return rows[0].name;
 }
 
-async function completeRegistration({ registrationToken, password }) {
+const signStep = (data) => jwt.sign(data, config.jwtSecret, { expiresIn: '15m' });
+
+function readStep(token, purpose, message) {
   let data;
   try {
-    data = jwt.verify(registrationToken, config.jwtSecret, { algorithms: ['HS256'] });
+    data = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
   } catch {
     data = {};
   }
-  if (data.purpose !== 'register') throw new ApiError(400, 'Pendaftaran kedaluwarsa. Ulangi dari awal.');
+  if (data.purpose !== purpose) throw new ApiError(400, message);
+  return data;
+}
+
+async function requestOtp({ name, phone }) {
+  if (await findCustomer(phone)) throw new ApiError(409, 'Nomor ini sudah terdaftar. Silakan masuk lewat aplikasi.');
+  await issueOtp({ name, phone, purpose: 'register' });
+}
+
+async function verifyOtp({ phone, code: otp }) {
+  const name = await checkOtp({ phone, code: otp, purpose: 'register' });
+  return { registrationToken: signStep({ purpose: 'register', phone, name }) };
+}
+
+async function completeRegistration({ registrationToken, password }) {
+  const data = readStep(registrationToken, 'register', 'Pendaftaran kedaluwarsa. Ulangi dari awal.');
   const user = await createUser({ role: 'customer', name: data.name, phone: data.phone, password });
   return { token: issueToken(user), user };
+}
+
+/* ---------- Lupa password (khusus customer) ---------- */
+
+/** Jawaban sama untuk nomor yang tidak terdaftar, supaya nomor pelanggan tidak bisa ditebak dari sini. */
+async function requestPasswordReset({ phone }) {
+  const user = await findCustomer(phone);
+  await issueOtp({ name: user?.name, phone, purpose: 'reset', send: Boolean(user) });
+}
+
+async function verifyPasswordReset({ phone, code: otp }) {
+  await checkOtp({ phone, code: otp, purpose: 'reset' });
+  const user = await findCustomer(phone);
+  if (!user) throw new ApiError(400, 'Akun tidak ditemukan.');
+  return { resetToken: signStep({ purpose: 'reset', user: user.id, tv: user.token_version }) };
+}
+
+/** Semua sesi lama keluar. Token reset hanya bisa dipakai sekali karena token_version ikut berubah. */
+async function completePasswordReset({ resetToken, password }) {
+  const message = 'Permintaan atur ulang password kedaluwarsa. Ulangi dari awal.';
+  const data = readStep(resetToken, 'reset', message);
+  const { rows } = await query(
+    `UPDATE users SET password_hash = $3, token_version = token_version + 1
+      WHERE id = $1 AND token_version = $2 AND active AND deleted_at IS NULL RETURNING *`,
+    [data.user, data.tv, await hashPassword(password)],
+  );
+  if (!rows[0]) throw new ApiError(400, message);
+  await push.forgetUser(rows[0].id);
+  await kv.del(`login:${rows[0].phone}`);
+  return { token: issueToken(rows[0]), user: rows[0] };
 }
 
 const ID_PREFIX = { customer: 'CUS', rider: 'RDR', warehouse: 'ADM', korlap: 'KRL' };
@@ -176,9 +223,10 @@ async function changePassword(user, session, { oldPassword, newPassword }) {
     [user.id, await hashPassword(newPassword)],
   );
   await setSession(session, String(rows[0].token_version));
+  await push.forgetUser(user.id, session.jti);
 }
 
 module.exports = {
   authenticate, login, logout, requestOtp, verifyOtp, completeRegistration, createUser, hashPassword, assertPassword,
-  changePassword,
+  changePassword, requestPasswordReset, verifyPasswordReset, completePasswordReset,
 };
