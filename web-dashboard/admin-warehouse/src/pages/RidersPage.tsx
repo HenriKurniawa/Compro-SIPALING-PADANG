@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
 import { useWarehouse } from '../context/WarehouseContext';
 import { Button, Card, Input, Modal, Table, StatusBadge } from '../components/ui';
+import { CartQrModal } from '../components/CartQrModal';
+import { RiderStockModal } from '../components/RiderStockModal';
 import type { Column } from '../components/ui';
 import type { Rider } from '../types';
-import { Pencil, Phone, Plus, Search, Users } from 'lucide-react';
+import { Package, Pencil, Phone, Plus, QrCode, Search, Users } from 'lucide-react';
 
 export const RidersPage: React.FC = () => {
   const { riders, saveRider } = useWarehouse();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Rider | 'new' | null>(null);
+  const [stockOf, setStockOf] = useState<Rider | null>(null);
+  const [qrOf, setQrOf] = useState<Rider | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const current = editing === 'new' ? null : editing;
@@ -102,9 +106,17 @@ export const RidersPage: React.FC = () => {
       header: 'Aksi',
       align: 'right',
       render: (r) => (
-        <Button variant="outline" size="sm" onClick={() => open(r)} aria-label={`Ubah ${r.name}`}>
-          <Pencil size={13} /> Ubah
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => setStockOf(r)} aria-label={`Stok ${r.gerobak}`}>
+            <Package size={13} /> Stok
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setQrOf(r)} aria-label={`QR ${r.gerobak}`}>
+            <QrCode size={13} /> QR
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => open(r)} aria-label={`Ubah ${r.name}`}>
+            <Pencil size={13} /> Ubah
+          </Button>
+        </div>
       ),
     },
   ];
@@ -154,6 +166,9 @@ export const RidersPage: React.FC = () => {
         data={filtered}
         keyExtractor={(r) => r.id}
       />
+
+      {stockOf && <RiderStockModal key={stockOf.id} rider={stockOf} onClose={() => setStockOf(null)} />}
+      {qrOf && <CartQrModal rider={qrOf} onClose={() => setQrOf(null)} />}
 
       <Modal
         isOpen={editing !== null}

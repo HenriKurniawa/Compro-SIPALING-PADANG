@@ -494,14 +494,14 @@ function Register({ cart }: { cart: CartInfo | null }) {
             <label className="check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               <span>
-                Saya setuju nomor WhatsApp dan lokasi saya diproses sesuai <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a> (UU PDP).
+                Saya menyetujui <a href="/syarat-ketentuan.html" target="_blank" rel="noreferrer">Syarat &amp; Ketentuan</a>, dan nomor WhatsApp serta lokasi saya diproses sesuai <a href="/kebijakan-privasi.html" target="_blank" rel="noreferrer">Kebijakan Privasi</a> (UU PDP).
               </span>
             </label>
             <button className="btn btn-primary" disabled={!nameOk || !phoneOk || !agree || busy}>
               {busy ? 'Mengirim…' : 'Kirim Kode OTP'} <ArrowRight size={18} aria-hidden />
             </button>
             <p className="hint">
-              <ShieldCheck size={16} aria-hidden /> Data kamu aman dan tidak dibagikan ke pihak lain.
+              <ShieldCheck size={16} aria-hidden /> Data kamu aman dan tidak dijual ke pihak lain.
             </p>
           </form>
         )}

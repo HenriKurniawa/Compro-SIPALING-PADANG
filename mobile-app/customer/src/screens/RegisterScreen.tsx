@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AuthLayout } from '../components/AuthLayout';
 import { Field, isValidPhone, toPhone62 } from '../components/Field';
 import { Button, ErrorBox, Txt } from '../components/ui';
 import { useSession } from '../context/SessionContext';
 import { USE_MOCK, api, errMsg } from '../api';
+import { PRIVACY_URL, TERMS_URL } from '../utils/legal';
 import { colors } from '../theme';
 import type { ScreenProps } from '../navigation';
 
@@ -16,6 +17,7 @@ export default function RegisterScreen({ navigation }: ScreenProps<'Register'>) 
   const [step, setStep] = useState<Step>('form');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [agree, setAgree] = useState(false);
   const [code, setCode] = useState('');
   const [token, setToken] = useState('');
   const [pw, setPw] = useState('');
@@ -70,7 +72,23 @@ export default function RegisterScreen({ navigation }: ScreenProps<'Register'>) 
         <>
           <Field label="Nama" placeholder="Nama panggilanmu" value={name} onChangeText={setName} autoComplete="name" />
           <Field label="Nomor WhatsApp" prefix="+62" placeholder="812 3456 7890" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
-          <Button title="Kirim kode OTP" variant="dark" size="lg" disabled={!name.trim() || !isValidPhone(phone)} loading={loading} onPress={sendOtp} />
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel="Setuju Syarat & Ketentuan dan Kebijakan Privasi"
+              accessibilityState={{ checked: agree }}
+              aria-checked={agree}
+              onPress={() => setAgree((v) => !v)}
+              hitSlop={10}
+            >
+              <Feather name={agree ? 'check-square' : 'square'} size={22} color={colors.maroon} />
+            </Pressable>
+            <Txt size={13} color={colors.textMuted} style={{ flex: 1, lineHeight: 20 }}>
+              Saya menyetujui <LegalLink label="Syarat & Ketentuan" url={TERMS_URL} />, dan nomor WhatsApp serta lokasi saya diproses sesuai{' '}
+              <LegalLink label="Kebijakan Privasi" url={PRIVACY_URL} />.
+            </Txt>
+          </View>
+          <Button title="Kirim kode OTP" variant="dark" size="lg" disabled={!name.trim() || !isValidPhone(phone) || !agree} loading={loading} onPress={sendOtp} />
         </>
       ) : null}
 
@@ -123,6 +141,14 @@ export default function RegisterScreen({ navigation }: ScreenProps<'Register'>) 
         </View>
       ) : null}
     </AuthLayout>
+  );
+}
+
+function LegalLink({ label, url }: { label: string; url: string | null }) {
+  return (
+    <Txt weight="bold" size={13} color={colors.maroon} accessibilityRole={url ? 'link' : undefined} onPress={url ? () => Linking.openURL(url) : undefined}>
+      {label}
+    </Txt>
   );
 }
 

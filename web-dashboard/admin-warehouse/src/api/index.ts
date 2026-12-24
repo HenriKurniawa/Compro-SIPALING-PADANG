@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 import { mockApi } from './mockApi';
-import type { Admin, MenuItem, StockInBatch, StockOutBatch, Rider, PurchaseReport, RiderInput } from '../types';
+import type { Admin, MenuItem, StockInBatch, StockOutBatch, Rider, PurchaseReport, RiderInput, RiderStock } from '../types';
 
 export const USE_MOCK = !import.meta.env.VITE_API_URL;
 
@@ -119,6 +119,14 @@ export const warehouseApi = {
 
     const res = await apiClient<Rider[]>('/warehouse/riders');
     if (!res.success || !res.data) throw new Error(res.message || 'Gagal memuat daftar rider');
+    return res.data;
+  },
+
+  async getRiderStock(id: string): Promise<RiderStock> {
+    if (USE_MOCK) return { stock: [], history: [] };
+
+    const res = await apiClient<RiderStock>(`/warehouse/riders/${encodeURIComponent(id)}/stock`);
+    if (!res.success || !res.data) throw new Error(res.message || 'Gagal memuat stok gerobak');
     return res.data;
   },
 

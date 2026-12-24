@@ -63,6 +63,20 @@ export interface Rider {
   status: 'Aktif' | 'Nonaktif' | 'Keliling' | 'Selesai';
 }
 
+/** Isi gerobak saat ini dan perubahan terakhirnya (UC-10). */
+export interface RiderStock {
+  stock: { id: string; name: string; stock: number }[];
+  history: {
+    menu: string;
+    before: number;
+    after: number;
+    /** alokasi = kiriman dikonfirmasi rider, koreksi = rider mengubah sisa stok */
+    reason: 'alokasi' | 'koreksi';
+    allocationId: string | null;
+    createdAt: string;
+  }[];
+}
+
 export interface PurchaseItem {
   menu: string;
   qty: number;
