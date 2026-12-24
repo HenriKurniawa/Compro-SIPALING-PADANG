@@ -12,8 +12,8 @@ cp .env.example .env          # lalu isi JWT_SECRET (openssl rand -hex 32)
 docker compose up -d --build gateway
 ```
 
-Buka http://localhost:8080. Menyebut `gateway` membuat `cloudflared` tidak ikut jalan. Untuk server
-dengan `TUNNEL_TOKEN`, pakai `docker compose up -d --build`.
+Buka http://localhost:8080. Menyebut `gateway` membuat `cloudflared` tidak ikut jalan. Untuk server,
+ikuti `docs/PANDUAN_SERVER.md`.
 
 | Alamat | Isi |
 | --- | --- |

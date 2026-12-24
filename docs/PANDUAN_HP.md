@@ -11,6 +11,9 @@
 
 ## Persiapan: alamat HTTPS
 
+Bila situs sudah online (`docs/PANDUAN_SERVER.md`), pakai `https://sipalingpadang.skom.my.id` dan lewati bagian ini.
+Alamat backend untuk aplikasi HP: `https://sipalingpadang.skom.my.id/api`.
+
 HP tidak bisa membuka `localhost` di laptop, dan browser hanya memberi izin GPS di alamat HTTPS. Untuk
 mencoba, jalankan backend (lihat `backend/README.md`), pasang
 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/), lalu:
