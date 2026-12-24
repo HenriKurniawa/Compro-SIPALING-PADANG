@@ -122,7 +122,7 @@ export const DashboardPage: React.FC = () => {
                         : 'bg-green-100 text-green-800 border border-green-200'
                     }`}
                   >
-                    {isLow ? 'Menipis' : 'Aman'}
+                    {stock <= 0 ? 'Habis' : isLow ? 'Menipis' : 'Aman'}
                   </span>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between">

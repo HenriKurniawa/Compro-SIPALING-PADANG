@@ -3,14 +3,14 @@
 Diperiksa 24 Desember 2026 terhadap daftar use case di README bab 7. Detail use case di SDD belum dicocokkan karena
 dokumennya tidak ada di repo.
 
-**B** = dicoba di browser lewat Docker Compose. **T** = diperiksa tes otomatis backend, layarnya belum dicoba khusus.
+**B** = dicoba di browser lewat Docker Compose.
 
 | ID | Use case | Aktor | Tempat di aplikasi | Pengujian |
 | --- | --- | --- | --- | --- |
 | UC-01 | Daftar akun | Customer | Landing page, aplikasi Customer | B |
 | UC-02 | Verifikasi OTP | Customer | Landing page, aplikasi Customer | B, OTP simulasi |
 | UC-03 | Login | Semua role | Landing page dan tiap aplikasi | B |
-| UC-04 | Logout | Semua role | Tiap aplikasi | T |
+| UC-04 | Logout | Semua role | Tiap aplikasi | B |
 | UC-05 | Kelola profil | Customer | Akun, Ubah profil, Ubah password | B |
 | UC-06 | Hapus akun | Customer | Akun | B |
 | UC-07 | Kebijakan Privasi dan CS | Customer | Akun, pendaftaran, landing page | B, tombol CS menunggu nomor asli |
@@ -23,7 +23,7 @@ dokumennya tidak ada di repo.
 | UC-14 | Data dan status Rider | Korlap | Peta Rider, kartu detail | B |
 | UC-15 | Mulai dan akhiri bekerja | Rider | Pesanan Online | B, GPS layar mati belum diuji di HP |
 | UC-16 | Pesanan offline | Rider | Pesanan Offline | B |
-| UC-17 | Terima atau tolak pesanan | Rider | Pesanan Online | B untuk terima, T untuk tolak |
+| UC-17 | Terima atau tolak pesanan | Rider | Pesanan Online | B |
 | UC-18 | Antarkan pesanan | Rider | Antar Pesanan | B |
 | UC-19 | Konfirmasi pesanan diterima | Rider | Antar Pesanan | B |
 | UC-20 | Konfirmasi pembayaran online | Rider | Pesanan Online | B |
@@ -41,7 +41,7 @@ dokumennya tidak ada di repo.
 | UC-32 | Landing page dari NFC/QR | Guest | Tombol QR di Rider & Gerobak, landing page | B, tag NFC fisik belum |
 | UC-33 | Arahkan ke unduh aplikasi | Customer | Landing page | Ke versi web, tautan toko menunggu aplikasi terbit |
 | UC-34 | Kaitkan member pada pesanan offline | Rider | Pesanan Offline | B |
-| UC-35 | Perbarui stok gerobak | Rider | Stok Gerobak | T |
+| UC-35 | Perbarui stok gerobak | Rider | Stok Gerobak | B |
 
 Belum ada satu pun yang diuji di HP asli.
 
@@ -61,4 +61,4 @@ Tidak ada permintaan yang gagal. Target README bab 14 adalah maksimal 2 detik. U
 
 ## Di luar 35 use case
 
-Pembagian rute (FR-KRP-01) dan Regional Manager (FR-MGR-01, FR-MGR-02) ada di SRS tetapi tidak di SDD, dan belum dibuat.
+Pembagian rute (FR-KRP-01) dan Regional Manager (FR-MGR-01, FR-MGR-02) ada di SRS tetapi tidak di SDD, dan tidak dibuat. Pemilik repo memutuskan mengikuti SDD (24 Desember 2026).

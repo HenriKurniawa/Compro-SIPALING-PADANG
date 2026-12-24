@@ -1,10 +1,10 @@
 # 0001: Aturan sementara rilis pertama
 
 - Tanggal: 24 Desember 2026
-- Status: **Proposed**, menunggu persetujuan tim
+- Status: **Proposed**, menunggu persetujuan tim, kecuali baris 1 dan 2 yang sudah **Accepted**
 - Konteks: README bab 18 mencatat perbedaan SRS dan SDD serta hal yang belum ditetapkan. Pemilik repo mengizinkan
   aturan sementara supaya aplikasi bisa dijalankan. Semuanya masih bisa diubah.
-- Disetujui oleh: -
+- Disetujui oleh: baris 1 dan 2 oleh pemilik repo, 24 Desember 2026. Lainnya belum.
 
 | No. README | Topik | Yang dipakai sekarang | Alasan |
 | --- | --- | --- | --- |
