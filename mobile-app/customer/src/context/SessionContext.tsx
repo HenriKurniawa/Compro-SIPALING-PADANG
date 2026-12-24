@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api, setAuthToken } from '../api';
+import { api, setAuthToken, USE_MOCK } from '../api';
+import { handoffToken } from '../api/handoff';
 import type { Customer } from '../types';
 
 type Session = {
@@ -20,6 +21,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
+        if (handoffToken && !USE_MOCK) {
+          setAuthToken(handoffToken);
+          const me = await api.getMe();
+          setCustomer(me);
+          await AsyncStorage.setItem('@session_customer', JSON.stringify({ token: handoffToken, customer: me }));
+          return;
+        }
         const raw = await AsyncStorage.getItem('@session_customer');
         if (raw) {
           const res = JSON.parse(raw);
@@ -29,6 +37,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (err) {
+        setAuthToken(null);
         console.error('Gagal memulihkan sesi customer:', err);
       } finally {
         setLoading(false);

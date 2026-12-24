@@ -2,7 +2,7 @@ import { apiClient } from './client';
 import { GPS_INTERVAL_MS, mockApi } from './mockApi';
 import type { Korlap, Rider } from '../types';
 
-/** Tanpa VITE_API_URL aplikasi berjalan dengan data dummy (backend belum tersedia). */
+/** Tanpa VITE_API_URL aplikasi berjalan dengan data dummy . */
 export const USE_MOCK = !import.meta.env.VITE_API_URL;
 
 export const korlapApi = {
@@ -12,10 +12,18 @@ export const korlapApi = {
 
     const res = await apiClient<{ user: Korlap; token: string }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, role: 'korlap' }),
     });
     if (!res.success || !res.data) throw new Error(res.message || 'Username atau password salah. Coba lagi.');
     return res.data;
+  },
+
+  /** Akun dari token yang sedang dipakai (setelah login lewat landing page). */
+  async getMe(): Promise<Korlap> {
+    const res = await apiClient<{ role: string; user: Korlap }>('/auth/me');
+    if (!res.success || !res.data) throw new Error(res.message || 'Sesi berakhir, silakan masuk lagi.');
+    if (res.data.role !== 'korlap') throw new Error('Akun ini bukan akun Korlap.');
+    return res.data.user;
   },
 
   // UC-04 Logout — POST /auth/logout (SDD §11)
@@ -24,11 +32,14 @@ export const korlapApi = {
     await apiClient('/auth/logout', { method: 'POST' });
   },
 
-  // Ubah password Korlap.
-  // BELUM DIIMPLEMENTASIKAN di backend: SDD §11 belum mendefinisikan endpoint ubah password untuk Korlap.
+  // Ubah password — POST /users/me/password
   async changePassword(username: string, oldPassword: string, newPassword: string): Promise<void> {
     if (USE_MOCK) return mockApi.changePassword(username, oldPassword, newPassword);
-    throw new Error('Fitur ubah password belum tersedia: endpoint belum didefinisikan di SDD.');
+    const res = await apiClient('/users/me/password', {
+      method: 'POST',
+      body: JSON.stringify({ oldPassword, newPassword }),
+    });
+    if (!res.success) throw new Error(res.message || 'Gagal mengubah password.');
   },
 
   // UC-13/UC-14 — GET /riders/active (SDD §11)

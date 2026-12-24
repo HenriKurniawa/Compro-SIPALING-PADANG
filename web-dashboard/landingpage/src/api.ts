@@ -37,7 +37,39 @@ const MOCK_CARTS: Record<string, CartInfo> = {
   'GRB-007': { id: 'GRB-007', riderName: 'Sinta' },
 };
 
+export type Role = 'customer' | 'rider' | 'warehouse' | 'korlap';
+
+/** Alamat aplikasi tiap role. Default mengikuti gateway Nginx (satu domain). */
+const APP_URLS: Record<Role, string> = {
+  customer: import.meta.env.VITE_CUSTOMER_URL || '/customer/',
+  rider: import.meta.env.VITE_RIDER_URL || '/rider/',
+  warehouse: import.meta.env.VITE_WAREHOUSE_URL || '/warehouse/',
+  korlap: import.meta.env.VITE_KORLAP_URL || '/korlap/',
+};
+
+/** Akun contoh, hanya ditampilkan bila VITE_DEMO_MODE=true (lihat backend/database/seed.js). */
+export const DEMO_PASSWORD = 'naspad2026';
+export const DEMO_ACCOUNTS: { label: string; email: string }[] =
+  import.meta.env.VITE_DEMO_MODE === 'true'
+    ? [
+        { label: 'Admin Warehouse', email: 'adminwarehouse@gmail.com' },
+        { label: 'Korlap', email: 'korlap@gmail.com' },
+        { label: 'Rider', email: 'rider@gmail.com' },
+        { label: 'Customer', email: 'customer@gmail.com' },
+      ]
+    : [];
+
 export const api = {
+  /**
+   * UC-03 Login semua role. Role ditentukan backend dari akunnya.
+   * Mengembalikan alamat aplikasi yang harus dibuka; token dititipkan di `#token=` (tidak pernah terkirim ke server web).
+   */
+  async login(identifier: string, password: string): Promise<string> {
+    if (USE_MOCK) throw new Error('Login dari halaman ini membutuhkan backend. Isi VITE_API_URL terlebih dahulu.');
+    const { token, role } = await request<{ token: string; role: Role }>('POST', '/auth/login', { identifier, password });
+    return `${APP_URLS[role]}#token=${token}`;
+  },
+
   /** Info gerobak dari tag NFC / QR (?gerobak=GRB-012). */
   async getCart(id: string): Promise<CartInfo | null> {
     if (USE_MOCK) {
@@ -57,7 +89,9 @@ export const api = {
       await wait(200);
       return MOCK_MENU;
     }
-    return request<MenuItem[]>('GET', '/public/menu');
+    const menu = await request<MenuItem[]>('GET', '/public/menu');
+    // Menu tanpa foto dari server memakai foto bawaan landing page kalau ada.
+    return menu.map((m) => ({ ...m, imageUrl: m.imageUrl || (MOCK_MENU.find((x) => x.id === m.id)?.imageUrl ?? '') }));
   },
 
   /** UC-01 Daftar: kirim OTP ke WhatsApp. phone format 62812xxxx */

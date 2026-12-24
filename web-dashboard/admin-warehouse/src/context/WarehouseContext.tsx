@@ -1,4 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useMemo } from 'react';
+import { USE_MOCK, warehouseApi } from '../api';
+import { SESSION_EXPIRED, TOKEN_KEY } from '../api/client';
+import { handoffToken } from '../api/handoff';
 import type { Admin, MenuItem, Rider, StockInBatch, StockOutBatch, PurchaseReport } from '../types';
 import { ADMINS, MENUS, RIDERS, STOCK_IN, STOCK_OUT, PURCHASES } from '../data/mockData';
 
@@ -7,20 +10,22 @@ export const rupiah = (n: number) => 'Rp ' + Number(n || 0).toLocaleString('id-I
 interface WarehouseContextType {
   user: Admin | null;
   accounts: Admin[];
-  login: (u: string, p: string) => boolean;
+  /** Pesan bila data dari server gagal dimuat */
+  loadError: string;
+  login: (u: string, p: string) => Promise<boolean>;
   logout: () => void;
   activate: (data: { adminId: string; username: string; password: string }) => void;
-  updatePassword: (oldPwd: string, newPwd: string) => { success: boolean; message?: string };
+  updatePassword: (oldPwd: string, newPwd: string) => Promise<{ success: boolean; message?: string }>;
   stockIns: StockInBatch[];
   stockOuts: StockOutBatch[];
   riders: Rider[];
   menus: MenuItem[];
   purchases: PurchaseReport[];
   warehouseStock: Record<string, number>;
-  addStockIn: (batch: Omit<StockInBatch, 'id'>) => StockInBatch;
-  deleteStockIn: (id: string) => void;
-  addStockOut: (batch: Omit<StockOutBatch, 'id'>) => StockOutBatch;
-  deleteStockOut: (id: string) => void;
+  addStockIn: (batch: Omit<StockInBatch, 'id'>) => Promise<StockInBatch>;
+  deleteStockIn: (id: string) => Promise<void>;
+  addStockOut: (batch: Omit<StockOutBatch, 'id'>) => Promise<StockOutBatch>;
+  deleteStockOut: (id: string) => Promise<void>;
 }
 
 const WarehouseContext = createContext<WarehouseContextType | null>(null);
@@ -40,18 +45,16 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [user, setUser] = useState<Admin | null>(() => {
     try {
       const saved = localStorage.getItem('sipaling_admin');
-      if (saved) {
-        return JSON.parse(saved);
-      }
-      // Default to active admin (Kertajaya) for instant access
-      return ADMINS[0];
+      // Mode backend: tanpa token harus login ulang (FR-WEB-05)
+      return saved && (USE_MOCK || localStorage.getItem(TOKEN_KEY)) ? JSON.parse(saved) : null;
     } catch {
-      return ADMINS[0];
+      return null;
     }
   });
 
   // Stock In
   const [stockIns, setStockIns] = useState<StockInBatch[]>(() => {
+    if (!USE_MOCK) return [];
     try {
       const saved = localStorage.getItem('sipaling_stock_ins');
       return saved ? JSON.parse(saved) : STOCK_IN;
@@ -62,6 +65,7 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Stock Out
   const [stockOuts, setStockOuts] = useState<StockOutBatch[]>(() => {
+    if (!USE_MOCK) return [];
     try {
       const saved = localStorage.getItem('sipaling_stock_outs');
       return saved ? JSON.parse(saved) : STOCK_OUT;
@@ -70,9 +74,62 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   });
 
-  const [riders] = useState<Rider[]>(RIDERS);
-  const [menus] = useState<MenuItem[]>(MENUS);
-  const [purchases] = useState<PurchaseReport[]>(PURCHASES);
+  const [riders, setRiders] = useState<Rider[]>(USE_MOCK ? RIDERS : []);
+  const [menus, setMenus] = useState<MenuItem[]>(USE_MOCK ? MENUS : []);
+  const [purchases, setPurchases] = useState<PurchaseReport[]>(USE_MOCK ? PURCHASES : []);
+  const [serverStock, setServerStock] = useState<Record<string, number>>({});
+  const [loadError, setLoadError] = useState('');
+  // Data server harus siap dulu karena form stok membaca menu & rider saat pertama tampil
+  const [ready, setReady] = useState(USE_MOCK);
+
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+  }, []);
+
+  /** Mode backend: ambil semua data gudang dari server. */
+  const refresh = useCallback(async () => {
+    try {
+      const [nextMenus, nextRiders, nextIns, nextOuts, nextStock, nextReports] = await Promise.all([
+        warehouseApi.getMenus(),
+        warehouseApi.getRiders(),
+        warehouseApi.getStockIns(),
+        warehouseApi.getStockOuts(),
+        warehouseApi.getInventory(),
+        warehouseApi.getReports(),
+      ]);
+      setMenus(nextMenus);
+      setRiders(nextRiders);
+      setStockIns(nextIns);
+      setStockOuts(nextOuts);
+      setServerStock(nextStock);
+      setPurchases(nextReports);
+      setLoadError('');
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Gagal memuat data gudang');
+    }
+  }, []);
+
+  // Mode backend: pulihkan sesi (dari landing page atau login sebelumnya) lalu muat data
+  useEffect(() => {
+    if (USE_MOCK) return;
+    const onExpired = () => clearSession();
+    window.addEventListener(SESSION_EXPIRED, onExpired);
+    if (handoffToken) localStorage.setItem(TOKEN_KEY, handoffToken);
+    (async () => {
+      if (localStorage.getItem(TOKEN_KEY)) {
+        try {
+          const me = await warehouseApi.getMe();
+          await refresh();
+          setUser(me);
+        } catch {
+          clearSession();
+        }
+      }
+      setReady(true);
+    })();
+    return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
+  }, [clearSession, refresh]);
 
   // Sync state changes to localStorage
   useEffect(() => {
@@ -84,19 +141,29 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [user]);
 
   useEffect(() => {
+    if (!USE_MOCK) return;
     localStorage.setItem('sipaling_warehouse_accounts', JSON.stringify(accounts));
   }, [accounts]);
 
   useEffect(() => {
+    if (!USE_MOCK) return;
     localStorage.setItem('sipaling_stock_ins', JSON.stringify(stockIns));
   }, [stockIns]);
 
   useEffect(() => {
+    if (!USE_MOCK) return;
     localStorage.setItem('sipaling_stock_outs', JSON.stringify(stockOuts));
   }, [stockOuts]);
 
   // Auth actions
-  const login = (u: string, p: string): boolean => {
+  const login = async (u: string, p: string): Promise<boolean> => {
+    if (!USE_MOCK) {
+      const { user: admin, token } = await warehouseApi.login(u, p);
+      localStorage.setItem(TOKEN_KEY, token);
+      await refresh();
+      setUser(admin);
+      return true;
+    }
     const acc = accounts.find(
       (a) => a.activated && a.username.toLowerCase() === u.trim().toLowerCase() && a.password === p
     );
@@ -106,7 +173,8 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const logout = () => {
-    setUser(null);
+    if (!USE_MOCK) void warehouseApi.logout();
+    clearSession();
   };
 
   const activate = ({ adminId, username, password }: { adminId: string; username: string; password: string }) => {
@@ -118,8 +186,16 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const updatePassword = (oldPwd: string, newPwd: string) => {
+  const updatePassword = async (oldPwd: string, newPwd: string) => {
     if (!user) return { success: false, message: 'Tidak ada sesi aktif' };
+    if (!USE_MOCK) {
+      try {
+        await warehouseApi.changePassword(oldPwd, newPwd);
+        return { success: true };
+      } catch (e) {
+        return { success: false, message: (e as Error).message };
+      }
+    }
     if (user.password && user.password !== oldPwd) {
       return { success: false, message: 'Password lama salah' };
     }
@@ -130,7 +206,12 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // Stock In Actions
-  const addStockIn = (batch: Omit<StockInBatch, 'id'>): StockInBatch => {
+  const addStockIn = async (batch: Omit<StockInBatch, 'id'>): Promise<StockInBatch> => {
+    if (!USE_MOCK) {
+      const saved = await warehouseApi.addStockIn(batch);
+      await refresh();
+      return saved;
+    }
     const newBatch: StockInBatch = {
       ...batch,
       id: `IN-${Date.now().toString().slice(-6)}`,
@@ -139,12 +220,21 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return newBatch;
   };
 
-  const deleteStockIn = (id: string) => {
+  const deleteStockIn = async (id: string) => {
+    if (!USE_MOCK) {
+      await warehouseApi.deleteStockIn(id);
+      return refresh();
+    }
     setStockIns((prev) => prev.filter((b) => b.id !== id));
   };
 
   // Stock Out Actions
-  const addStockOut = (batch: Omit<StockOutBatch, 'id'>): StockOutBatch => {
+  const addStockOut = async (batch: Omit<StockOutBatch, 'id'>): Promise<StockOutBatch> => {
+    if (!USE_MOCK) {
+      const saved = await warehouseApi.addStockOut(batch);
+      await refresh();
+      return saved;
+    }
     const newBatch: StockOutBatch = {
       ...batch,
       id: `OUT-${Date.now().toString().slice(-6)}`,
@@ -153,12 +243,17 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return newBatch;
   };
 
-  const deleteStockOut = (id: string) => {
+  const deleteStockOut = async (id: string) => {
+    if (!USE_MOCK) {
+      await warehouseApi.deleteStockOut(id);
+      return refresh();
+    }
     setStockOuts((prev) => prev.filter((b) => b.id !== id));
   };
 
   // Remaining real stock in warehouse (total in - total out)
   const warehouseStock = useMemo(() => {
+    if (!USE_MOCK) return serverStock;
     const stock: Record<string, number> = {};
     menus.forEach((m) => {
       stock[m.name] = 0;
@@ -177,13 +272,16 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
 
     return stock;
-  }, [menus, stockIns, stockOuts]);
+  }, [menus, stockIns, stockOuts, serverStock]);
+
+  if (!ready) return null;
 
   return (
     <WarehouseContext.Provider
       value={{
         user,
         accounts,
+        loadError,
         login,
         logout,
         activate,

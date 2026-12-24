@@ -9,10 +9,14 @@ Struktur layer API terletak pada `src/api/`:
 
 ---
 
+> **Bentuk respon:** backend mengirim isi `data` langsung tanpa pembungkus `{ success, data }`. Pembungkus pada contoh di bawah
+> ditambahkan oleh `apiClient`. Tanggal memakai format `YYYY-MM-DD`. `VITE_API_URL` diisi alamat API, mis. `/api` atau `http://localhost:4000`.
+> Daftar lengkap ada di `/api/docs` pada backend.
+
 ## Daftar Endpoint
 
 ### 1. Autentikasi Admin Gudang
-- **Endpoint**: `POST /api/warehouse/auth/login`
+- **Endpoint**: `POST /warehouse/auth/login`
 - **Deskripsi**: Masuk ke sesi operasional gudang wilayah Kertajaya atau Darmo.
 - **Request Body**:
   ```json
@@ -43,7 +47,7 @@ Struktur layer API terletak pada `src/api/`:
 
 ### 2. Riwayat Stok Masuk (Stock-In)
 #### a. Ambil Semua Riwayat Stok Masuk
-- **Endpoint**: `GET /api/warehouse/stock-in`
+- **Endpoint**: `GET /warehouse/stock-in`
 - **Header**: `Authorization: Bearer <token>`
 - **Response Sukses (200 OK)**:
   ```json
@@ -52,7 +56,7 @@ Struktur layer API terletak pada `src/api/`:
     "data": [
       {
         "id": "IN-001",
-        "date": "16 Nov 2026",
+        "date": "2026-11-16",
         "time": "05:30",
         "by": "Admin Kertajaya",
         "items": [
@@ -67,12 +71,12 @@ Struktur layer API terletak pada `src/api/`:
   ```
 
 #### b. Tambah Batch Stok Masuk Baru
-- **Endpoint**: `POST /api/warehouse/stock-in`
+- **Endpoint**: `POST /warehouse/stock-in`
 - **Header**: `Authorization: Bearer <token>`
 - **Request Body**:
   ```json
   {
-    "date": "16 Nov 2026",
+    "date": "2026-11-16",
     "time": "08:15",
     "by": "Admin Kertajaya",
     "items": [
@@ -87,7 +91,7 @@ Struktur layer API terletak pada `src/api/`:
     "success": true,
     "data": {
       "id": "IN-123456",
-      "date": "16 Nov 2026",
+      "date": "2026-11-16",
       "time": "08:15",
       "by": "Admin Kertajaya",
       "items": [...]
@@ -99,7 +103,7 @@ Struktur layer API terletak pada `src/api/`:
 
 ### 3. Distribusi Stok Keluar ke Gerobak (Stock-Out)
 #### a. Ambil Riwayat Alokasi Gerobak
-- **Endpoint**: `GET /api/warehouse/stock-out`
+- **Endpoint**: `GET /warehouse/stock-out`
 - **Header**: `Authorization: Bearer <token>`
 - **Response Sukses (200 OK)**:
   ```json
@@ -108,7 +112,7 @@ Struktur layer API terletak pada `src/api/`:
     "data": [
       {
         "id": "OUT-001",
-        "date": "16 Nov 2026",
+        "date": "2026-11-16",
         "riderId": "RDR-01",
         "gerobak": "GB-01",
         "status": "Berjalan",
@@ -123,12 +127,12 @@ Struktur layer API terletak pada `src/api/`:
   ```
 
 #### b. Buat Alokasi Gerobak Baru
-- **Endpoint**: `POST /api/warehouse/stock-out`
+- **Endpoint**: `POST /warehouse/stock-out`
 - **Header**: `Authorization: Bearer <token>`
 - **Request Body**:
   ```json
   {
-    "date": "16 Nov 2026",
+    "date": "2026-11-16",
     "riderId": "RDR-02",
     "gerobak": "GB-02",
     "status": "Berjalan",
@@ -142,7 +146,7 @@ Struktur layer API terletak pada `src/api/`:
 ---
 
 ### 4. Sisa Stok Riil Gudang (Inventory)
-- **Endpoint**: `GET /api/warehouse/inventory`
+- **Endpoint**: `GET /warehouse/inventory`
 - **Deskripsi**: Menghitung sisa porsi fisik yang masih tersedia di gudang (`Total Stok Masuk - Total Stok Keluar`).
 - **Header**: `Authorization: Bearer <token>`
 - **Response Sukses (200 OK)**:
@@ -165,13 +169,13 @@ Struktur layer API terletak pada `src/api/`:
 ---
 
 ### 5. Afiliasi Rider & Armada Gerobak
-- **Endpoint**: `GET /api/warehouse/riders`
+- **Endpoint**: `GET /warehouse/riders`
 - **Header**: `Authorization: Bearer <token>`
 - **Deskripsi**: Daftar kontak armada binaan gudang untuk verifikasi serah terima porsi.
 
 ---
 
 ### 6. Rekapitulasi Laporan Setoran Penjualan
-- **Endpoint**: `GET /api/warehouse/reports`
+- **Endpoint**: `GET /warehouse/reports`
 - **Header**: `Authorization: Bearer <token>`
 - **Deskripsi**: Rekapitulasi porsi terjual dan nominal uang setoran harian yang diserahkan rider ke gudang.

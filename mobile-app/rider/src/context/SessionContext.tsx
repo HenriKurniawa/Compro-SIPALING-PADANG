@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api, setAuthToken } from '../api';
+import { api, setAuthToken, USE_MOCK } from '../api';
+import { handoffToken } from '../api/handoff';
 import type { Rider } from '../types';
 
 type Session = {
@@ -21,6 +22,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
+        if (handoffToken && !USE_MOCK) {
+          setAuthToken(handoffToken);
+          const me = await api.getMe();
+          setRider(me);
+          await AsyncStorage.setItem('@session_rider', JSON.stringify({ token: handoffToken, rider: me }));
+          return;
+        }
         const raw = await AsyncStorage.getItem('@session_rider');
         if (raw) {
           const parsed = JSON.parse(raw);
@@ -31,6 +39,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (err) {
+        setAuthToken(null);
         console.error('Gagal memulihkan sesi rider:', err);
       } finally {
         setLoading(false);

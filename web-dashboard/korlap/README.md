@@ -27,9 +27,11 @@ Akun dummy: `korlap.kertajaya` / `korlap123`.
 
 React 19 + TypeScript, Vite, Tailwind CSS 4, React Router 7, Leaflet + react-leaflet (tile OpenStreetMap), font Inter (sesuai Figma).
 
-## Integrasi backend (belum tersedia)
+## Integrasi backend
+
+Isi `VITE_API_URL` (mis. `http://localhost:4000`) untuk memakai backend. Login dari landing page juga diteruskan ke sini.
 
 - `POST /auth/login`, `POST /auth/logout`, `GET /riders/active` sudah disiapkan di `src/api/index.ts` (SDD §11).
-- Pembaruan posisi real-time saat ini: simulasi (mock) atau polling 10 detik (mode API).
-  TODO: ganti dengan `socket.io-client` (event `rider:moved`, `rider:active`, `rider:inactive`, SDD §12).
-- Ubah password Korlap: endpoint belum didefinisikan di SDD, mode API akan menampilkan pesan "belum tersedia".
+- Pembaruan posisi: simulasi (mock) atau polling 10 detik (mode API).
+  Backend juga menyiarkan `rider:moved`, `rider:active`, `rider:inactive` lewat WebSocket `/ws/tracking` (lihat `backend/README.md`).
+- Ubah password: `POST /users/me/password`.

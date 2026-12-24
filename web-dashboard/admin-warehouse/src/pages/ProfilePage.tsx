@@ -28,7 +28,7 @@ export const ProfilePage: React.FC = () => {
     return parts[0].slice(0, 2).toUpperCase();
   };
 
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdMsg({ type: '', text: '' });
 
@@ -42,12 +42,12 @@ export const ProfilePage: React.FC = () => {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPwdMsg({ type: 'error', text: 'Password baru minimal 6 karakter' });
+    if (newPassword.length < 8) {
+      setPwdMsg({ type: 'error', text: 'Password baru minimal 8 karakter' });
       return;
     }
 
-    const res = updatePassword(oldPassword, newPassword);
+    const res = await updatePassword(oldPassword, newPassword);
     if (res.success) {
       setPwdMsg({ type: 'success', text: 'Password berhasil diperbarui!' });
       setOldPassword('');

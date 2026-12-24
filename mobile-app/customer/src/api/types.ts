@@ -7,6 +7,8 @@ export interface CustomerApi {
   verifyRegisterOtp(phone: string, code: string): Promise<{ registrationToken: string }>;
   completeRegistration(registrationToken: string, password: string): Promise<void>;
   logout(): Promise<void>;
+  /** Akun dari token yang sedang dipakai (setelah login lewat landing page). */
+  getMe(): Promise<Customer>;
 
   // UC-23, UC-24 (guest boleh)
   getNearbyCarts(pos: LatLng): Promise<Cart[]>;

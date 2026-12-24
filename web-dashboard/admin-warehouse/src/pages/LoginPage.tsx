@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { USE_MOCK } from '../api';
 import { useWarehouse } from '../context/WarehouseContext';
 import { User, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -8,8 +9,8 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [selectedWarehouse, setSelectedWarehouse] = useState<'Kertajaya' | 'Darmo'>('Kertajaya');
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('password');
+  const [username, setUsername] = useState(USE_MOCK ? 'admin' : '');
+  const [password, setPassword] = useState(USE_MOCK ? 'password' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,7 +32,7 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -40,11 +41,11 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    const success = login(username, password);
-    if (success) {
-      navigate('/');
-    } else {
-      setError('Username atau password salah, atau akun belum diaktivasi.');
+    try {
+      if (await login(username, password)) navigate('/');
+      else setError('Username atau password salah, atau akun belum diaktivasi.');
+    } catch (err) {
+      setError((err as Error).message);
     }
   };
 
@@ -123,12 +124,14 @@ export const LoginPage: React.FC = () => {
             <button className="text-sm font-extrabold text-[#4A1515] border-b-2 border-[#F47716] pb-2 mr-6 cursor-pointer">
               Masuk sebagai Admin
             </button>
-            <Link
-              to="/activate"
-              className="text-sm font-bold text-[#7A534B] hover:text-[#4A1515] pb-2 cursor-pointer transition-none"
-            >
-              Aktivasi / Registrasi
-            </Link>
+            {USE_MOCK && (
+              <Link
+                to="/activate"
+                className="text-sm font-bold text-[#7A534B] hover:text-[#4A1515] pb-2 cursor-pointer transition-none"
+              >
+                Aktivasi / Registrasi
+              </Link>
+            )}
           </div>
 
           <div className="mb-6">
@@ -147,40 +150,42 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {/* Pilih Wilayah Operasional */}
-            <div>
-              <label className="block text-xs font-bold text-[#4A1515] mb-2 uppercase tracking-wide">
-                Pilih Wilayah Operasional:
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleSelectWarehouse('Kertajaya')}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition-none cursor-pointer ${
-                    selectedWarehouse === 'Kertajaya'
-                      ? 'bg-[#FFF5EC] border-[#F47716] text-[#F47716]'
-                      : 'bg-white border-[#EADBCE] text-[#7A534B] hover:bg-[#FAF6F0]'
-                  }`}
-                >
-                  Gudang Kertajaya
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectWarehouse('Darmo')}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition-none cursor-pointer ${
-                    selectedWarehouse === 'Darmo'
-                      ? 'bg-[#FFF5EC] border-[#F47716] text-[#F47716]'
-                      : 'bg-white border-[#EADBCE] text-[#7A534B] hover:bg-[#FAF6F0]'
-                  }`}
-                >
-                  Gudang Darmo
-                </button>
+            {USE_MOCK && (
+              <div>
+                <label className="block text-xs font-bold text-[#4A1515] mb-2 uppercase tracking-wide">
+                  Pilih Wilayah Operasional:
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectWarehouse('Kertajaya')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-none cursor-pointer ${
+                      selectedWarehouse === 'Kertajaya'
+                        ? 'bg-[#FFF5EC] border-[#F47716] text-[#F47716]'
+                        : 'bg-white border-[#EADBCE] text-[#7A534B] hover:bg-[#FAF6F0]'
+                    }`}
+                  >
+                    Gudang Kertajaya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectWarehouse('Darmo')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-none cursor-pointer ${
+                      selectedWarehouse === 'Darmo'
+                        ? 'bg-[#FFF5EC] border-[#F47716] text-[#F47716]'
+                        : 'bg-white border-[#EADBCE] text-[#7A534B] hover:bg-[#FAF6F0]'
+                    }`}
+                  >
+                    Gudang Darmo
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Username Input */}
             <div>
               <label className="block text-xs font-bold text-[#4A1515] mb-1.5 uppercase tracking-wide">
-                Username
+                {USE_MOCK ? 'Username' : 'Email atau username'}
               </label>
               <div className="relative flex items-center">
                 <div className="absolute left-3.5 text-[#7A534B]">
@@ -190,7 +195,7 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin"
+                  placeholder={USE_MOCK ? 'admin' : 'nama@email.com'}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#EADBCE] bg-white text-[#331A15] text-sm font-medium focus:border-[#F47716] focus:ring-1 focus:ring-[#F47716] outline-none"
                 />
               </div>
@@ -232,27 +237,29 @@ export const LoginPage: React.FC = () => {
           </form>
 
           {/* Quick Demo Credentials */}
-          <div className="mt-6 pt-5 border-t border-[#EADBCE]/60">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#7A534B] mb-2">
-              AKUN DEMO CEPAT:
-            </span>
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => handleSelectWarehouse('Kertajaya')}
-                className="w-full p-2 rounded-xl bg-[#FFFBF5] border border-[#EADBCE] text-left text-xs text-[#331A15] hover:bg-[#FFF5EC] cursor-pointer"
-              >
-                <span className="font-bold text-[#F47716]">Kertajaya:</span> admin / password
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectWarehouse('Darmo')}
-                className="w-full p-2 rounded-xl bg-[#FFFBF5] border border-[#EADBCE] text-left text-xs text-[#331A15] hover:bg-[#FFF5EC] cursor-pointer"
-              >
-                <span className="font-bold text-[#F47716]">Darmo:</span> admin.darmo / password
-              </button>
+          {USE_MOCK && (
+            <div className="mt-6 pt-5 border-t border-[#EADBCE]/60">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#7A534B] mb-2">
+                AKUN DEMO CEPAT:
+              </span>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectWarehouse('Kertajaya')}
+                  className="w-full p-2 rounded-xl bg-[#FFFBF5] border border-[#EADBCE] text-left text-xs text-[#331A15] hover:bg-[#FFF5EC] cursor-pointer"
+                >
+                  <span className="font-bold text-[#F47716]">Kertajaya:</span> admin / password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectWarehouse('Darmo')}
+                  className="w-full p-2 rounded-xl bg-[#FFFBF5] border border-[#EADBCE] text-left text-xs text-[#331A15] hover:bg-[#FFF5EC] cursor-pointer"
+                >
+                  <span className="font-bold text-[#F47716]">Darmo:</span> admin.darmo / password
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

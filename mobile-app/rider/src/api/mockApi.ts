@@ -110,6 +110,9 @@ export const mockApi: RidersApi = {
     if (!okId || password !== 'naspad2026') throw new Error('Nomor/username atau password salah.');
     return { token: 'mock-token', rider: clone(rider) };
   },
+  async getMe() {
+    return clone(rider);
+  },
   async logout() {
     await wait(200);
     rider = { ...rider, isWorking: false };

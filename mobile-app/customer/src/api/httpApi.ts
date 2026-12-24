@@ -12,6 +12,11 @@ export const httpApi: CustomerApi = {
   completeRegistration: async (registrationToken, password) => {
     await request('POST', '/auth/register/complete', { registrationToken, password });
   },
+  getMe: async () => {
+    const { role, user } = await request<{ role: string; user: Customer }>('GET', '/auth/me');
+    if (role !== 'customer') throw new Error('Akun ini bukan akun Customer.');
+    return user;
+  },
   logout: async () => {
     await request('POST', '/auth/logout');
   },

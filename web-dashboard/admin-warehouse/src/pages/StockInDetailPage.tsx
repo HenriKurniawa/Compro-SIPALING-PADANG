@@ -12,6 +12,7 @@ export const StockInDetailPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [error, setError] = useState('');
 
   const batch = stockIns.find((b) => b.id === id);
 
@@ -31,9 +32,14 @@ export const StockInDetailPage: React.FC = () => {
 
   const totalPortions = batch.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
 
-  const handleDelete = () => {
-    deleteStockIn(batch.id);
-    navigate('/stock-in');
+  const handleDelete = async () => {
+    try {
+      await deleteStockIn(batch.id);
+      navigate('/stock-in');
+    } catch (err) {
+      setShowDeleteModal(false);
+      setError((err as Error).message);
+    }
   };
 
   const columns: Column<StockInItem>[] = [
@@ -73,6 +79,11 @@ export const StockInDetailPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
+      {error && (
+        <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between pb-2 border-b border-[#EADBCE]">
         <div className="flex items-center gap-3">

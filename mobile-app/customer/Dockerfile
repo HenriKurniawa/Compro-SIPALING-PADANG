@@ -6,6 +6,9 @@ RUN npm ci
 
 COPY . .
 RUN node -e "const fs=require('fs');const p='app.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));d.expo.experiments={...(d.expo.experiments||{}),baseUrl:'/customer'};fs.writeFileSync(p,JSON.stringify(d,null,2));"
+# Kosong = mode data contoh tanpa backend
+ARG EXPO_PUBLIC_API_URL=
+ENV EXPO_PUBLIC_API_URL=${EXPO_PUBLIC_API_URL}
 RUN EXPO_NO_TELEMETRY=1 npx expo export --platform web
 
 FROM nginx:alpine

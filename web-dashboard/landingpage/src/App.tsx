@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { api, LINKS, USE_MOCK } from './api';
+import { api, DEMO_ACCOUNTS, DEMO_PASSWORD, LINKS, USE_MOCK } from './api';
 import type { CartInfo, MenuItem } from './api';
 
 const rupiah = (n: number) => 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -54,6 +54,7 @@ export default function App() {
 /* ---------------- Header ---------------- */
 function Header() {
   const [open, setOpen] = useState(false);
+  const loginRef = useRef<HTMLDialogElement>(null);
   const links = [
     ['#fitur', 'Kenali Sipaling'],
     ['#cara', 'Cara daftar'],
@@ -78,14 +79,80 @@ function Header() {
             </a>
           ))}
         </nav>
-        <a href="#unduh" className="btn btn-primary btn-small">
+        <button type="button" className="btn btn-primary btn-small" onClick={() => loginRef.current?.showModal()}>
           Masuk
-        </a>
+        </button>
         <button className="menu-toggle" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? <X size={20} /> : <MenuIcon size={20} />}
         </button>
       </div>
+      <LoginDialog dialogRef={loginRef} />
     </header>
+  );
+}
+
+/* ---------------- Login semua role (UC-03) ---------------- */
+function LoginDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      window.location.assign(await api.login(identifier.trim(), password));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog ref={dialogRef} className="login" aria-labelledby="login-title">
+      <form className="card-form" onSubmit={submit}>
+        <div className="login-head">
+          <h3 id="login-title">Masuk ke Sipaling</h3>
+          <button type="button" className="login-close" aria-label="Tutup" onClick={() => dialogRef.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="field">
+          <label htmlFor="login-id">Email atau nomor WhatsApp</label>
+          <input id="login-id" className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" autoCapitalize="none" required />
+        </div>
+        <div className="field">
+          <label htmlFor="login-pw">Password</label>
+          <input id="login-pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </div>
+        <button className="btn btn-primary" disabled={busy}>
+          {busy ? 'Memeriksa…' : 'Masuk'}
+        </button>
+        {DEMO_ACCOUNTS.length > 0 && (
+          <div className="demo-accounts">
+            <p className="small-note">Akun contoh, pilih untuk mengisi form:</p>
+            <div>
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => {
+                    setIdentifier(a.email);
+                    setPassword(DEMO_PASSWORD);
+                    setError(null);
+                  }}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </form>
+    </dialog>
   );
 }
 
@@ -287,7 +354,13 @@ function MenuSection() {
         <div className="menu-grid">
           {menu.map((m) => (
             <div className="menu-card" key={m.id}>
-              <img src={m.imageUrl} alt={m.name} loading="lazy" />
+              {m.imageUrl ? (
+                <img src={m.imageUrl} alt={m.name} loading="lazy" />
+              ) : (
+                <span className="menu-noimg" aria-hidden>
+                  <UtensilsCrossed size={26} />
+                </span>
+              )}
               <b>{m.name}</b>
               <span>{rupiah(m.price)}</span>
             </div>

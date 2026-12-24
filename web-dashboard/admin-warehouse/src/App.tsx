@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { USE_MOCK } from './api';
 import { WarehouseProvider, useWarehouse } from './context/WarehouseContext';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import {
@@ -19,11 +20,20 @@ import {
 
 // Protected Route Wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useWarehouse();
+  const { user, loadError } = useWarehouse();
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return (
+    <DashboardLayout>
+      {loadError && (
+        <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+          Data gudang gagal dimuat: {loadError}. Muat ulang halaman untuk mencoba lagi.
+        </div>
+      )}
+      {children}
+    </DashboardLayout>
+  );
 };
 
 // Auth Route Wrapper (redirects to home if already logged in)
@@ -53,7 +63,7 @@ export const App: React.FC = () => {
             path="/activate"
             element={
               <AuthRoute>
-                <ActivatePage />
+                {USE_MOCK ? <ActivatePage /> : <Navigate to="/login" replace />}
               </AuthRoute>
             }
           />

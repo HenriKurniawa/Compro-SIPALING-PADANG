@@ -17,6 +17,8 @@ export interface RidersApi {
   /** identifier = nomor HP atau username (SDD: login semua role pakai nomor/username + password) */
   login(identifier: string, password: string): Promise<{ token: string; rider: Rider }>;
   logout(): Promise<void>;
+  /** Akun dari token yang sedang dipakai (setelah login lewat landing page). */
+  getMe(): Promise<Rider>;
 
   // UC-15 Mulai & Akhiri Bekerja
   setWorking(working: boolean): Promise<Rider>;

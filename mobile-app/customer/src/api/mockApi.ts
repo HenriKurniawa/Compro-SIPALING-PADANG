@@ -157,6 +157,10 @@ export const mockApi: CustomerApi = {
     if (!data) throw new ApiError(400, 'Pendaftaran kedaluwarsa. Ulangi dari awal.');
     accounts.push({ id: 'CUS-' + (accounts.length + 1), ...data, password });
   },
+  async getMe() {
+    const acc = requireLogin();
+    return { id: acc.id, name: acc.name, phone: acc.phone };
+  },
   async logout() {
     await wait(200);
     me = null;
