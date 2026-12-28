@@ -15,6 +15,20 @@ async function send(message) {
   if (!res.ok) throw new Error(`WhatsApp API ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 
+/** Mengirim pesan teks lewat Fonnte (WA Gateway pihak ketiga). */
+async function sendFonnte(phone, message) {
+  const res = await fetch(wa.fonnteUrl, {
+    method: 'POST',
+    headers: { Authorization: wa.fonnteToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target: phone, message }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.status) {
+    throw new Error(`Fonnte ${res.status}: ${data?.reason ?? JSON.stringify(data)?.slice(0, 300)}`);
+  }
+}
+
 async function sendOtp(phone, otp) {
   if (wa.enabled) {
     const parameters = [{ type: 'text', text: otp }];
@@ -30,6 +44,11 @@ async function sendOtp(phone, otp) {
         ],
       },
     });
+  } else if (wa.fonnteEnabled) {
+    await sendFonnte(
+      phone,
+      `Kode OTP SiPaling NasPad kamu: *${otp}*\n\nBerlaku 5 menit. Jangan bagikan kode ini ke siapa pun.`,
+    );
   } else {
     console.log(`[WhatsApp belum diatur] OTP untuk ${phone}: ${otp}`);
   }
@@ -40,6 +59,7 @@ async function sendOtp(phone, otp) {
 async function sendText(phone, content, orderId = null) {
   try {
     if (wa.enabled) await send({ to: phone, type: 'text', text: { body: content } });
+    else if (wa.fonnteEnabled) await sendFonnte(phone, content);
     else console.log(`[WhatsApp belum diatur] Pesan untuk ${phone}: ${content}`);
     await query(
       `INSERT INTO whatsapp_logs (direction, phone, kind, content, order_id) VALUES ('keluar', $1, 'chatbot', $2, $3)`,

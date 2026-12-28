@@ -10,6 +10,7 @@ Object.assign(process.env, {
   PUBLIC_API_URL: 'http://demo.test/api',
   WHATSAPP_APP_SECRET: 'rahasia-webhook',
   WHATSAPP_TOKEN: '',
+  FONNTE_TOKEN: '',
   QRIS_STATIC_PAYLOAD: '',
   GPS_STALE_SECONDS: '60',
 });

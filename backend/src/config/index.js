@@ -47,10 +47,13 @@ const config = {
     otpTemplate: env.WHATSAPP_OTP_TEMPLATE || 'verification_code',
     otpTemplateLang: env.WHATSAPP_OTP_TEMPLATE_LANG || 'id',
     number: env.WHATSAPP_NUMBER || '6281100000000',
+    fonnteToken: env.FONNTE_TOKEN || '',
+    fonnteUrl: env.FONNTE_API_URL || 'https://api.fonnte.com/send',
   },
 };
 
 config.whatsapp.enabled = Boolean(config.whatsapp.token && config.whatsapp.phoneNumberId);
+config.whatsapp.fonnteEnabled = Boolean(config.whatsapp.fonnteToken);
 
 if (config.jwtSecret.length < 32 && production) {
   throw new Error('JWT_SECRET wajib diisi minimal 32 karakter. Buat dengan: openssl rand -hex 32');
