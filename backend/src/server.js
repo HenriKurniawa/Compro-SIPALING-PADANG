@@ -16,8 +16,17 @@ const expiryTimer = setInterval(
 
 server.listen(config.port, '0.0.0.0', () => {
   console.log(`sipaling-backend berjalan di port ${config.port}. Dokumentasi: /api/docs`);
-  if (config.demoMode) console.warn('DEMO_MODE aktif: OTP selalu 123456. Jangan dipakai dengan data pelanggan asli.');
-  if (!config.whatsapp.enabled) console.warn('WhatsApp belum diatur: OTP dan pesan hanya ditulis di log ini.');
+  if (config.demoMode) {
+    console.warn(
+      config.whatsapp.fonnteEnabled
+        ? 'DEMO_MODE aktif (akun contoh & simulasi bayar aktif). Jangan dipakai dengan data pelanggan asli.'
+        : 'DEMO_MODE aktif: OTP selalu 123456. Jangan dipakai dengan data pelanggan asli.',
+    );
+  }
+  if (config.whatsapp.fonnteEnabled && !config.whatsapp.enabled) console.log('WhatsApp aktif via Fonnte.');
+  if (!config.whatsapp.enabled && !config.whatsapp.fonnteEnabled) {
+    console.warn('WhatsApp belum diatur: OTP dan pesan hanya ditulis di log ini.');
+  }
   if (!config.redisUrl) console.warn('REDIS_URL kosong: posisi GPS disimpan di memori proses.');
 });
 

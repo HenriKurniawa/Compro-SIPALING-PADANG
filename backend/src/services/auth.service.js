@@ -105,7 +105,11 @@ async function issueOtp({ name, phone, purpose, send = true }) {
   }
   if (!send) return;
 
-  const otp = config.demoMode ? '123456' : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  // Tanpa WA Gateway di DEMO_MODE, OTP selalu 123456. Bila Fonnte aktif, kirim 6 angka acak sungguhan.
+  const otp =
+    config.demoMode && !config.whatsapp.fonnteEnabled
+      ? '123456'
+      : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await query(
     `INSERT INTO otp_codes (phone, purpose, name, code_hash, expires_at)
      VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))
