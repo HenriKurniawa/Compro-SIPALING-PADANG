@@ -48,7 +48,9 @@
           "defaultChannel": "pesanan"
         }
       ],
-      "expo-task-manager"
+      "expo-task-manager",
+      "expo-font",
+      "expo-status-bar"
     ]
   }
 }

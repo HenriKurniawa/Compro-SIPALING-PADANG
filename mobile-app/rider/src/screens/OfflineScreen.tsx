@@ -116,7 +116,7 @@ export default function OfflineScreen({ navigation }: ScreenProps<'Offline'>) {
           numColumns={2}
           columnWrapperStyle={{ gap: 14 }}
           contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }}
-          ListHeaderComponent={error ? <ErrorBox message={error} /> : null}
+          ListHeaderComponent={error ? <ErrorBox message={error} /> : undefined}
           renderItem={({ item: m }) => <MenuCard m={m} qty={cart[m.id] ?? 0} onChange={(d) => change(m, d)} />}
         />
       )}

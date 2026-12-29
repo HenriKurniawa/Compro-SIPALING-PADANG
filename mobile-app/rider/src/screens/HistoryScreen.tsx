@@ -168,7 +168,7 @@ export default function HistoryScreen() {
           </View>
         )}
         ListEmptyComponent={
-          loading ? null : (
+          loading ? undefined : (
             <View style={{ alignItems: 'center', paddingVertical: 40, gap: 6 }}>
               <Txt weight="extrabold" size={17} color={colors.maroonDark}>
                 Belum ada transaksi

@@ -47,7 +47,9 @@
           "color": "#922D20",
           "defaultChannel": "pesanan"
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar"
     ]
   }
 }

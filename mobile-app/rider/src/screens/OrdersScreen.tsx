@@ -154,9 +154,9 @@ export default function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
           keyExtractor={(o) => o.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96, gap: 12 }}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load()} tintColor={colors.maroon} />}
-          ListHeaderComponent={error ? <ErrorBox message={error} /> : null}
+          ListHeaderComponent={error ? <ErrorBox message={error} /> : undefined}
           ListEmptyComponent={
-            loading ? null : (
+            loading ? undefined : (
               <View style={{ alignItems: 'center', paddingVertical: 40, gap: 6 }}>
                 <Txt weight="extrabold" size={17} color={colors.maroonDark}>
                   Belum ada pesanan di sini
